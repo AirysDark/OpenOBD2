@@ -83,6 +83,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
       }
       while (count < 7) cf.data[count++ + 1] = 0x00;
       if (!can_.send(cf)) return false;
+      if (fc.data[2] <= 0x7FU && fc.data[2] != 0) can_.delayMs(fc.data[2]);
       seq = static_cast<uint8_t>((seq + 1U) & 0x0FU);
       ++sentInBlock;
       if (blockSize != 0 && sentInBlock >= blockSize && offset < requestLength) {
@@ -119,6 +120,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
         ((frame.data[0] & 0x0FU) << 8U) | frame.data[1]);
     if (totalLength == 0 || totalLength > responseCapacity ||
         totalLength > kMaxPayload) return false;
+    const uint32_t responseId = frame.id;
     uint16_t copied = 0;
     for (uint8_t i = 2; i < 8 && copied < totalLength; ++i)
       response[copied++] = frame.data[i];
@@ -127,8 +129,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
     uint8_t expectedSeq = 1;
     while (copied < totalLength) {
       if (!waitFrame(frame, started, timeoutMs)) return false;
-      if (!validResponseId(frame) || frame.id != config_.responseIdMin +
-          (frame.id - config_.responseIdMin)) continue;
+      if (!validResponseId(frame) || frame.id != responseId) continue;
       if ((frame.data[0] >> 4U) != 2U ||
           (frame.data[0] & 0x0FU) != expectedSeq) return false;
       expectedSeq = static_cast<uint8_t>((expectedSeq + 1U) & 0x0FU);
