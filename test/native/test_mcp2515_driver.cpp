@@ -54,6 +54,20 @@ int main() {
   assert(rx.data[0] == 0x04 && rx.data[1] == 0x41);
   assert(!rx.extended && !rx.remote);
 
+  testCanReceiveId = 0x18DAF110UL;
+  testCanReceiveExtended = 1;
+  testCanHasMessage = 1;
+  assert(driver.receive(rx, 10));
+  assert(rx.id == 0x18DAF110UL && rx.extended && !rx.remote);
+
+  testCanReceiveId = 0x7E8;
+  testCanReceiveExtended = 0;
+  testCanReceiveRemote = 1;
+  testCanHasMessage = 1;
+  assert(driver.receive(rx, 10));
+  assert(rx.id == 0x7E8 && rx.remote && !rx.extended);
+  testCanReceiveRemote = 0;
+
   tx.id = 0x2000;
   assert(!driver.send(tx));
   tx.id = 0x7DF;
