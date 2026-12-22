@@ -203,7 +203,7 @@ int main() {
   assert(sampler.active());
   assert(!sampler.acceptSample(sampler.nextSampleTick() + 3U, 1, sampled));
   assert(!sampler.active());
-  assert(!sampler.begin(sampleTiming, 0, 12));
+  assert(!sampler.begin(sampleTiming, 0, 24));
   assert(sampler.begin(sampleTiming, 100U, 2));
   assert(!sampler.acceptSample(100U + 24U, 2, sampled));
   assert(!sampler.active());
