@@ -18,7 +18,7 @@ For the existing target, an MCP2515 controller IC plus a suitable CAN transceive
 - Interface and frame type: `src/Transport/IsoTpTransport.h`
 - Current prototype sketch: `examples/KeyestudioMaxMcp2515/KeyestudioMaxMcp2515.ino`
 
-The present implementation is useful as a software integration baseline, but the example assumes a separate MCP2515 module. The final product should route the controller IC and transceiver onto the custom PCB and use the same SPI interface. Removing the module does not remove the need for these ICs.
+The present implementation is useful as a software integration baseline, but the example assumes a separate MCP2515 module. Initialization clears the driver's active flag before each startup attempt; the mock regression test verifies a failed retry blocks sends until a successful restart. The final product should route the controller IC and transceiver onto the custom PCB and use the same SPI interface. Removing the module does not remove the need for these ICs.
 
 ## ATmega328P SPI signals
 

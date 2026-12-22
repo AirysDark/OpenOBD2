@@ -36,7 +36,7 @@ The `ICanDriver` interface is the hardware boundary. The target is a direct vehi
 
 The firmware layers are being prepared for a **single integrated OpenOBD2 board**, rather than requiring the user to plug in a separate CAN-adapter module. The Uno R3 / Keyestudio MAX still needs a CAN controller IC: its ATmega328P has no CAN peripheral, and a transceiver alone is not a controller. The existing `Mcp2515CanDriver` is the current software bridge to an MCP2515 controller; the controller and transceiver can be placed on the OpenOBD2 PCB instead of a removable module.
 
-The current driver depends on the third-party `MCP_CAN_lib` Arduino library. That dependency is a firmware software dependency, not proof that a separate physical adapter is required. A future standalone register-level driver can remove the library dependency after its SPI register access and timing are validated.
+The current driver depends on the third-party `MCP_CAN_lib` Arduino library. Initialization now clears the driver's active flag before each startup attempt, and native mock tests verify that a failed reinitialization prevents subsequent sends until startup succeeds again. That dependency is a firmware software dependency, not proof that a separate physical adapter is required. A future standalone register-level driver can remove the library dependency after its SPI register access and timing are validated.
 
 See [Direct-connect CAN hardware design](docs/DIRECT_CONNECT_CAN_DESIGN.md) for the integration boundary, SPI pins, circuit blocks, and validation gates. No schematic has yet been bench-verified, and no direct-connect hardware should be treated as vehicle-ready.
 
@@ -75,7 +75,7 @@ Public reader methods and decoders currently cover:
 | `0x42` | Control module voltage | V |
 | `0x46` | Ambient air temperature | °C |
 
-The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
+The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle. The public API now also exposes `readOxygenSensor7()` for PID `0x1A`.
 
 ## Latest translation milestone
 
@@ -148,6 +148,8 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 
 ## Recent development log
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
+- Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
+- Hardened MCP2515 driver startup to clear its active state before reinitialization; mock-driver regression coverage verifies failed startup cannot leave transmission enabled.
 - Added Mode 01 PID `0x15` oxygen sensor 2 voltage/trim translation and public reader; shares the PID `0x14` conversion and has fake-transport API regression coverage.
 - Added Mode 01 PID `0x03` fuel-system status translation for banks 1 and 2, with typed status values and native tests for decoding and truncated payload rejection. This adds a diagnostic data translation path; it does not change the physical CAN interface requirements.
 
