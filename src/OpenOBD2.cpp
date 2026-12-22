@@ -104,12 +104,20 @@ bool OpenOBD2::readEngineLoad(float& out, uint32_t timeoutMs) {
   return readMode01(0x04, data, 1, timeoutMs) &&
          Decoder::mode01EngineLoad(data, 1, out);
 }
-bool OpenOBD2::readFuelPressure(uint16_t& out, uint32_t timeoutMs) {\n  uint8_t data[1];\n  return readMode01(0x0A, data, 1, timeoutMs) && Decoder::mode01FuelPressure(data, 1, out);\n}\nbool OpenOBD2::readIntakePressure(uint8_t& out, uint32_t timeoutMs) {
+bool OpenOBD2::readFuelPressure(uint16_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x0A, data, 1, timeoutMs) && Decoder::mode01FuelPressure(data, 1, out);
+}
+bool OpenOBD2::readIntakePressure(uint8_t& out, uint32_t timeoutMs) {
   uint8_t data[1];
   return readMode01(0x0B, data, 1, timeoutMs) &&
          Decoder::mode01IntakePressure(data, 1, out);
 }
-bool OpenOBD2::readTimingAdvance(float& out, uint32_t timeoutMs) {\n  uint8_t data[1];\n  return readMode01(0x0E, data, 1, timeoutMs) && Decoder::mode01TimingAdvance(data, 1, out);\n}\nbool OpenOBD2::readIntakeTemperature(int16_t& out, uint32_t timeoutMs) {
+bool OpenOBD2::readTimingAdvance(float& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x0E, data, 1, timeoutMs) && Decoder::mode01TimingAdvance(data, 1, out);
+}
+bool OpenOBD2::readIntakeTemperature(int16_t& out, uint32_t timeoutMs) {
   uint8_t data[1];
   return readMode01(0x0F, data, 1, timeoutMs) &&
          Decoder::mode01IntakeTemperature(data, 1, out);
@@ -124,7 +132,15 @@ bool OpenOBD2::readThrottlePosition(float& out, uint32_t timeoutMs) {
   return readMode01(0x11, data, 1, timeoutMs) &&
          Decoder::mode01ThrottlePosition(data, 1, out);
 }
-bool OpenOBD2::readFuelTankLevel(float& out, uint32_t timeoutMs) {\n  uint8_t data[1];\n  return readMode01(0x2F, data, 1, timeoutMs) && Decoder::mode01FuelTankLevel(data, 1, out);\n}\nbool OpenOBD2::readAmbientTemperature(int16_t& out, uint32_t timeoutMs) {\n  uint8_t data[1];\n  return readMode01(0x46, data, 1, timeoutMs) && Decoder::mode01AmbientTemperature(data, 1, out);\n}\nbool OpenOBD2::readControlModuleVoltage(float& out, uint32_t timeoutMs) {
+bool OpenOBD2::readFuelTankLevel(float& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x2F, data, 1, timeoutMs) && Decoder::mode01FuelTankLevel(data, 1, out);
+}
+bool OpenOBD2::readAmbientTemperature(int16_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x46, data, 1, timeoutMs) && Decoder::mode01AmbientTemperature(data, 1, out);
+}
+bool OpenOBD2::readControlModuleVoltage(float& out, uint32_t timeoutMs) {
   uint8_t data[2];
   return readMode01(0x42, data, 2, timeoutMs) &&
          Decoder::mode01ControlModuleVoltage(data, 2, out);
