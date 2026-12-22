@@ -59,7 +59,7 @@ The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn(
 
 ## ISO-TP transport
 
-The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. `isValidClassicCanFrame()` checks decoded frame identifier width and data length before frames enter the ISO-TP stack; it is not a physical-layer CAN controller or bit-banging implementation. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
+The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. `isValidClassicCanFrame()` checks decoded frame identifier width and data length. ISO-TP transmit paths validate outbound frames, and flow-control handling rejects malformed, remote, extended-ID, or truncated control frames. These are software-layer checks; they are not a physical-layer CAN controller or bit-banging implementation. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
 
 Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
 
@@ -127,6 +127,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
 - Fixed the DTC decoder's output-string terminator and confirmed the native suite passed afterwards.
 - Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and preserve the GitHub Actions-based Pages deployment.
+- Hardened ISO-TP transmit/flow-control frame validation and added regression tests proving that remote, extended-ID, and truncated flow-control frames are rejected.
 
 ## Safety and outstanding work
 
@@ -143,4 +144,4 @@ Remaining work includes:
 
 ## Direct-connect CAN development note
 
-This commit adds software-side classic CAN frame bounds validation and regression tests. It is a prerequisite guard, not a claim that GPIO bit-banging or physical CAN is implemented. The direct-connect target remains Uno R3 and Keyestudio MAX only. No ELM327 or separate MCP2515 module is the end goal; the next hardware-dependent milestone is a controller/transceiver design that can be integrated into the project's own circuit and driven by a dedicated `ICanDriver`.
+This development step hardens ISO-TP transmit and flow-control validation, with native regression coverage for malformed control frames. It is software-side protocol hardening, not a claim that GPIO bit-banging or physical CAN is implemented. The direct-connect target remains Uno R3 and Keyestudio MAX only. No ELM327 or separate MCP2515 module is the end goal; the next hardware-dependent milestone is a controller/transceiver design that can be integrated into the project's own circuit and driven by a dedicated `ICanDriver`.

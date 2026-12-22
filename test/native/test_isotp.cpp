@@ -10,6 +10,9 @@ public:
   uint32_t now = 0;
   uint32_t delayedUs = 0;
   uint8_t flowControlStmin = 0;
+  bool flowControlRemote = false;
+  bool flowControlExtended = false;
+  uint8_t flowControlLength = 8;
   uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
@@ -38,6 +41,9 @@ public:
       const uint8_t validFc[] = {0x30, 0, flowControlStmin};
       enqueue(0x123, unrelatedFc, sizeof(unrelatedFc));
       enqueue(0x7E8, validFc, sizeof(validFc));
+      queue[queued - 1].remote = flowControlRemote;
+      queue[queued - 1].extended = flowControlExtended;
+      queue[queued - 1].length = flowControlLength;
     } else if (pciType == 2) {
       ++sentConsecutiveFrames;
       const uint8_t response[] = {4, 0x41, 0x0C, 0x1A, 0xF8};
@@ -132,6 +138,42 @@ int main() {
     assert(can.delayedUs == 300);
     assert(responseLength == 4);
     assert(response[0] == 0x41 && response[1] == 0x0C);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlRemote = true;  // Remote frames cannot carry ISO-TP flow control.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 0);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlExtended = true;  // Extended-ID frames are outside this transport.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 0);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlLength = 7;  // Truncated control frames must be ignored.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 0);
   }
 
   {

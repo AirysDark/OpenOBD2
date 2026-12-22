@@ -49,7 +49,7 @@ bool IsoTpTransport::sendFlowControl(uint32_t responseId) {
   frame.data[0] = 0x30;
   frame.data[1] = config_.blockSize;
   frame.data[2] = config_.separationTimeMs;
-  return can_.send(frame);
+  return isValidClassicCanFrame(frame) && !frame.remote && can_.send(frame);
 }
 
 bool IsoTpTransport::applySeparationTime(uint8_t encodedStmin) {
@@ -92,16 +92,16 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
     tx.data[0] = static_cast<uint8_t>(0x10U | (requestLength >> 8U));
     tx.data[1] = requestLength;
     for (uint8_t i = 0; i < 6; ++i) tx.data[i + 2] = request[i];
-    if (!can_.send(tx)) return false;
+    if (!isValidClassicCanFrame(tx) || !can_.send(tx)) return false;
 
     const uint32_t txStarted = can_.millis();
     CanFrame fc = {};
     bool gotFc = false;
     while (!gotFc) {
       if (!waitFrame(fc, txStarted, timeoutMs)) return false;
-      if (fc.extended || fc.remote || fc.length != kFrameSize ||
-          fc.id < config_.responseIdMin || fc.id > config_.responseIdMax ||
-          (fc.data[0] >> 4U) != 3U) continue;
+      if (!isValidClassicCanFrame(fc) || fc.extended || fc.remote ||
+          fc.length != kFrameSize || fc.id < config_.responseIdMin ||
+          fc.id > config_.responseIdMax || (fc.data[0] >> 4U) != 3U) continue;
       gotFc = true;
     }
     if ((fc.data[0] & 0x0FU) != 0) return false;
@@ -129,9 +129,9 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
         gotFc = false;
         while (!gotFc) {
           if (!waitFrame(fc, fcStarted, timeoutMs)) return false;
-          if (fc.extended || fc.remote || fc.length != kFrameSize ||
-              fc.id < config_.responseIdMin || fc.id > config_.responseIdMax ||
-              (fc.data[0] >> 4U) != 3U) continue;
+          if (!isValidClassicCanFrame(fc) || fc.extended || fc.remote ||
+              fc.length != kFrameSize || fc.id < config_.responseIdMin ||
+              fc.id > config_.responseIdMax || (fc.data[0] >> 4U) != 3U) continue;
           gotFc = true;
         }
         if ((fc.data[0] & 0x0FU) != 0) return false;
