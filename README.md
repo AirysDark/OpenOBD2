@@ -62,6 +62,7 @@ Public reader methods and decoders currently cover:
 | `0x10` | Mass air flow | g/s |
 | `0x11` | Throttle position | % |
 | `0x14` | Oxygen sensor 1 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
+| `0x15` | Oxygen sensor 2 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1F` | Run time since engine start | seconds |
 | `0x21` | Distance travelled with MIL on | km |
 | `0x2F` | Fuel tank level input | % |
@@ -73,7 +74,7 @@ The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTr
 
 ## Latest translation milestone
 
-Mode 01 PID `0x14` now exposes oxygen sensor 1 as an `OxygenSensorReading` containing voltage and short-term fuel trim. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, zero trim, truncated input, PID metadata, and the public API path. This implements the first oxygen-sensor record only; it does not claim support for all sensor pairs or wide-range sensor PIDs.
+Mode 01 PIDs `0x14` and `0x15` now expose oxygen sensors 1 and 2 through `readOxygenSensor1()` and `readOxygenSensor2()`, returning an `OxygenSensorReading` containing voltage and short-term fuel trim. Both use the same standards-based conversion. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, zero trim, truncated input, PID metadata, and the public API path. This implements the first oxygen-sensor record only; it does not claim support for all sensor pairs or wide-range sensor PIDs.
 
 Mode 01 PID `0x03` now has a typed reader for both fuel-system banks. `FuelSystemStatus` distinguishes open loop due to insufficient temperature, closed loop using oxygen-sensor feedback, open loop due to load/deceleration, and open loop due to a system fault. Native tests exercise the decoder, API path, and short-payload rejection. The status enum represents the two low-order status bits; other bits are not exposed by this API.
 
@@ -138,6 +139,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added Mode 01 PID `0x15` oxygen sensor 2 voltage/trim translation and public reader; shares the PID `0x14` conversion and has fake-transport API regression coverage.
 - Added Mode 01 PID `0x03` fuel-system status translation for banks 1 and 2, with typed status values and native tests for decoding and truncated payload rejection. This adds a diagnostic data translation path; it does not change the physical CAN interface requirements.
 
 - Added supported Mode 01 PID bitmap helpers.

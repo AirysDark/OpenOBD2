@@ -56,6 +56,7 @@ bool OpenOBD2::readShortTermFuelTrimBank2(float& out, uint32_t timeoutMs) { uint
 bool OpenOBD2::readLongTermFuelTrimBank2(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x09,d,1,timeoutMs)&&Decoder::mode01LongTermFuelTrimBank2(d,1,out); }
 bool OpenOBD2::readFuelSystemStatus(FuelSystemStatus& bank1, FuelSystemStatus& bank2, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x03,d,2,timeoutMs)&&Decoder::mode01FuelSystemStatus(d,2,bank1,bank2); }
 bool OpenOBD2::readOxygenSensor1(OxygenSensorReading& reading, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x14,d,2,timeoutMs)&&Decoder::mode01OxygenSensor(d,2,reading); }
+bool OpenOBD2::readOxygenSensor2(OxygenSensorReading& reading, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x15,d,2,timeoutMs)&&Decoder::mode01OxygenSensor(d,2,reading); }
 bool OpenOBD2::readRPM(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x0C,d,2,timeoutMs)&&Decoder::mode01RPM(d,2,out); }
 bool OpenOBD2::readVehicleSpeed(uint8_t& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x0D,d,1,timeoutMs)&&Decoder::mode01VehicleSpeed(d,1,out); }
 bool OpenOBD2::readCoolantTemperature(int16_t& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x05,d,1,timeoutMs)&&Decoder::mode01CoolantTemperature(d,1,out); }
