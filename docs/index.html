@@ -34,21 +34,21 @@
       <li>Use a current desktop <b>Chrome or Microsoft Edge</b> browser.</li>
       <li>Use a USB-C <b>data</b> cable and connect the board directly to the computer.</li>
       <li>Disconnect anything that could interfere with serial upload from pins D0/RX and D1/TX.</li>
-      <li>Power the fans and heater separately as designed. USB flashing is not a test of the power circuitry.</li>
+      <li>Disconnect the OBD-II/CAN adapter and vehicle during firmware flashing. Connect the board by USB only.</li>
     </ul>
-    <p class="warning"><b>Important:</b> Flashing replaces the program currently on the board. This firmware assumes a 10 kΩ NTC at 25 °C and beta 3950; those sensor values are not yet verified. Check the wiring and MOSFET driver circuits before running the controller.</p>
+    <p class="warning"><b>Important:</b> Flashing replaces the program currently on the board. This build targets an Arduino Uno-compatible ATmega328P with an MCP2515 CAN controller. It is a compile-verified firmware build; verify your exact board, MCP2515 oscillator, CS pin, CAN wiring, and vehicle protocol before connecting to a vehicle.</p>
   </section>
   <section class="panel">
     <h2>Windows USB driver</h2>
     <p>The CP210x Universal Windows Driver is embedded inside a single self-contained PowerShell installer. You do not need to download a separate ZIP, and the installer does not need an internet connection.</p>
     <p><a class="button-link" href="./install-cp210x-driver.ps1" download="install-cp210x-driver.ps1">Download self-contained Windows driver installer</a></p>
     <p class="muted small">After downloading, open Downloads, right-click the .ps1 file and choose <b>Run with PowerShell</b>. Approve the Windows administrator prompt. The script extracts its embedded driver package and asks Windows to install it. Browsers cannot install drivers silently, so you must run the script yourself.</p>
-    <p><a href="https://github.com/AirysDark/Mini-refrigerator-/tree/main/Drivers">View the original driver ZIP in the repository</a></p>
+    <p><a href="https://github.com/AirysDark/OpenOBD2/tree/main/Drivers">View the original driver ZIP in the repository</a></p>
   </section>
   </div>
 <section class="panel" id="flash-panel">
-    <h2 id="flash-heading">Flash normal firmware over USB</h2>
-    <p>Target: <b>Arduino Uno / ATmega328P · STK500v1 · 115200 baud</b></p>
+    <h2 id="flash-heading">Flash OpenOBD2 firmware over USB</h2>
+    <p>Target: <b>Arduino Uno-compatible ATmega328P · MCP2515 CAN · STK500v1</b></p>
     <p id="firmware-info" class="muted">Loading firmware file…</p>
     <button id="choose-port" disabled>Choose serial port</button>
     <p id="port-info" class="muted">No serial device selected.</p>
@@ -56,7 +56,7 @@
     <progress id="progress" max="100" value="0"></progress>
     <p id="status" class="status" role="status">Loading flasher…</p>
     <pre id="log" aria-live="polite">Ready.</pre>
-    <p class="muted small">The firmware file is fetched from this website and written directly to the selected USB serial device. No account is required. USB permission is granted by your browser.</p>
+    <p class="muted small">The latest compiled OpenOBD2 HEX is published here by the firmware build workflow. Flashing writes it to the selected USB serial device. No account is required; the browser asks for USB serial permission.</p>
   </section>
   <section class="panel">
     <h2>If it does not connect</h2>
@@ -65,9 +65,9 @@
       <li>Try another USB-C cable that supports data.</li>
       <li>Install the Silicon Labs CP210x USB-to-UART driver if the computer does not show a serial device.</li>
       <li>Close Arduino IDE, Serial Monitor, and any other program using the port.</li>
-      <li>If flashing fails, unplug/reconnect the board and retry. Do not disconnect power while the flash is in progress.</li>
+      <li>If flashing fails, unplug/reconnect the board and retry. Do not disconnect USB while the flash is in progress.</li>
     </ul>
-    <p><a href="https://github.com/AirysDark/Mini-refrigerator-">Repository and source code</a> · <a href="https://github.com/AirysDark/Mini-refrigerator-/actions">Build history</a></p>
+    <p><a href="https://github.com/AirysDark/OpenOBD2">OpenOBD2 source code</a> · <a href="https://github.com/AirysDark/OpenOBD2/actions">Build history</a></p>
   </section>
 </main>
 <script type="module">
@@ -103,8 +103,8 @@ async function loadSelectedFirmware() {
   const nextHex = await response.text();
   if (!nextHex.trim().startsWith(':') || !nextHex.includes(':00000001FF')) throw new Error('Production firmware is not a valid Intel HEX image.');
   hex = nextHex;
-  firmwareInfo.textContent = 'Production refrigerator controller ready · ' + new Blob([hex]).size.toLocaleString() + ' bytes of HEX text';
-  document.querySelector('#flash-heading').textContent = 'Flash normal firmware over USB';
+  firmwareInfo.textContent = 'OpenOBD2 Keyestudio MAX firmware ready · ' + new Blob([hex]).size.toLocaleString() + ' bytes of HEX text';
+  document.querySelector('#flash-heading').textContent = 'Flash OpenOBD2 firmware over USB';
   flashButton.disabled = !selectedPort;
 }
 choosePortButton.addEventListener('click', async () => {
