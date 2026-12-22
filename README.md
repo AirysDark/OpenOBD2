@@ -4,13 +4,13 @@ Original, modular Arduino OBD-II library. No ELM327 module or firmware dependenc
 
 ## Stage 1: core scaffold
 
-This stage establishes the hardware-independent request/response API, standard PID metadata, pure data decoders, mock example, and native tests. The protocol transport is deliberately abstract: the client exchanges complete OBD service payloads, while a future ISO-TP/CAN adapter will handle CAN frames, addressing, segmentation, and reassembly.
+The core API, PID metadata, decoders, mock example, and native tests are in place. The repository now also includes a hardware-independent ISO-TP transport for classic 8-byte CAN frames using standard 11-bit OBD-II IDs. It handles single-frame and multi-frame payloads, flow control, and bounded response reassembly. A board-specific CAN driver is still required to connect this transport to a microcontroller's CAN controller and external transceiver.
 
 ### Architecture
 
-`Application -> OpenOBD2 client -> IDiagnosticTransport -> future ISO-TP / board CAN adapter -> CAN transceiver -> vehicle`
+`Application -> OpenOBD2 client -> IsoTpTransport -> ICanDriver -> CAN controller/transceiver -> vehicle`
 
-Translation is independent of board hardware. UNO R4 Minima, UNO R4 WiFi, and Keyestudio MAX can share the core as long as each receives a compatible transport implementation.
+`ICanDriver` is the board-specific boundary. A compatible implementation for UNO R4 Minima, UNO R4 WiFi, or Keyestudio MAX can plug into the same `IsoTpTransport`; board support is not implemented yet. This removes the need for an ELM327-style protocol adapter, but not the physical CAN transceiver.
 
 ### Included Mode 01 decoders
 
@@ -33,4 +33,4 @@ g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/OpenOBD2.cpp src/Translation/Deco
 
 ### Status and safety
 
-Stage 1 is a core scaffold, not yet a complete vehicle-ready interface. Real CAN/ISO-TP, timing, hardware adapters, electrical protection, and vehicle validation are subsequent stages. Never connect Arduino GPIO directly to OBD-II CAN pins; use an appropriate automotive-protected transceiver/interface. Mode 04 can clear emissions diagnostic information and reset readiness monitors. Mode 08 can control vehicle systems; any future write/control support must be explicitly scoped and safety-reviewed.
+This is not yet a vehicle-ready interface. A board-specific `ICanDriver`, correct CAN bit timing, STmin handling for sub-millisecond values, automotive electrical protection, and real-vehicle validation remain. The initial ISO-TP implementation supports classic CAN with standard 11-bit IDs only; it does not implement CAN FD, extended addressing, or every ISO-TP flow-control variation. Never connect Arduino GPIO directly to OBD-II CAN pins; use an appropriate automotive-protected transceiver/interface. Mode 04 can clear emissions diagnostic information and reset readiness monitors. Mode 08 can control vehicle systems; any future write/control support must be explicitly scoped and safety-reviewed.
