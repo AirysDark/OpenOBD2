@@ -13,11 +13,7 @@ namespace openobd2 {
 class ELMCommandInterpreter {
 public:
   explicit ELMCommandInterpreter(IDiagnosticTransport& transport);
-
-  // Returns false only for invalid output arguments. Unsupported commands are
-  // returned as "?" rather than treated as a transport failure.
   bool processLine(const char* line, char* output, size_t outputCapacity);
-
   void reset();
 
 private:
@@ -26,7 +22,6 @@ private:
   bool linefeeds_;
   bool spaces_;
   bool headers_;
-  uint8_t protocol_; // 0 = automatic selection request, 6 = ISO 15765-4 11-bit/500 kbit/s
 
   bool executeAT(const char* command, char* output, size_t capacity);
   bool executeOBD(const char* command, char* output, size_t capacity);
