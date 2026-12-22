@@ -12,6 +12,21 @@ The core API, PID metadata, decoders, mock example, native tests, and an initial
 
 `ICanDriver` is the board-specific boundary. A compatible implementation for UNO R4 Minima, UNO R4 WiFi, or Keyestudio MAX can plug into the same `IsoTpTransport`; board support is not implemented yet. This removes the need for an ELM327-style protocol adapter, but not the physical CAN transceiver.
 
+### Keyestudio MAX CAN hardware path
+
+An MCP2515 adapter is now provided in `src/Transport/Mcp2515CanDriver.*`, with an example in `examples/KeyestudioMaxMcp2515/`. This target currently assumes the Keyestudio MAX board is Mega 2560-compatible; the prior project chats did not record an exact board SKU or MCU marking, so verify the board's silkscreen before wiring. The adapter is separate from the hardware-independent core.
+
+This adapter uses the third-party **MCP_CAN_lib** API (`mcp_can.h`) and requires an MCP2515 controller module with a CAN transceiver. It does not mean the Keyestudio board has CAN built in.
+
+Example wiring assumptions:
+- Mega-compatible SPI: MOSI D51, MISO D50, SCK D52.
+- MCP2515 chip-select: D10 in the example (configurable in code).
+- MCP2515 crystal: 16 MHz in the example; set the constructor to 8 MHz if that is what the module's crystal says.
+- CAN bitrate: 500 kbit/s for the standard OBD-II CAN protocol used here.
+- The module must connect through a suitable automotive-protected CAN interface; do not connect GPIO directly to CAN-H/CAN-L.
+
+Open `examples/KeyestudioMaxMcp2515/KeyestudioMaxMcp2515.ino` in the Arduino IDE, install MCP_CAN_lib, select the correct Mega-compatible board/port, and build. The example reads engine RPM only; a timeout can mean the ECU is asleep, the ignition is off, wiring/bitrate/oscillator is wrong, or the vehicle does not respond on the expected OBD CAN IDs. It has not yet been validated on a physical vehicle.
+
 ### ELM-style command interpreter (initial subset)
 
 `src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, `ATH0/1`, `ATSP0/6`, `ATDP`, `ATDPN`, Mode 01 requests, Mode 03, and Mode 04. It is independently written and does not include copied PIC firmware. This is not yet full ELM327 conformance: `ATSP0/6` records interpreter state but does not configure the CAN driver; CAN headers are not emitted because the current transport API does not return CAN IDs. Positive ECU responses are checked for the expected service and (for Mode 01) PID before being displayed. Mode 04 can clear diagnostic information and readiness monitors, so use it only when intentionally requested.
