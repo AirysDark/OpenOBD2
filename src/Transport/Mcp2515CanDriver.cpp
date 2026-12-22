@@ -52,20 +52,17 @@ bool Mcp2515CanDriver::receive(CanFrame& frame, uint32_t timeoutMs) {
   const uint32_t startedAt = ::millis();
   while ((uint32_t)(::millis() - startedAt) < timeoutMs) {
     if (can_.checkReceive() == CAN_MSGAVAIL) {
-      unsigned long id = 0;
-      uint8_t extended = 0;
+      unsigned long encodedId = 0;
       uint8_t length = 0;
       uint8_t payload[8] = {};
-      if (can_.readMsgBuf(&id, &extended, &length, payload) != CAN_OK ||
+      // This MCP_CAN_lib overload encodes extended/RTR flags in the top ID bits.
+      if (can_.readMsgBuf(&encodedId, &length, payload) != CAN_OK ||
           length > 8) continue;
       frame = CanFrame();
-      frame.id = id;
+      frame.extended = (encodedId & 0x80000000UL) != 0;
+      frame.remote = (encodedId & 0x40000000UL) != 0;
+      frame.id = encodedId & 0x1FFFFFFFUL;
       frame.length = length;
-      frame.extended = extended != 0;
-      // MCP_CAN_lib's public readMsgBuf overloads do not expose the RTR flag.
-      // OBD-II ISO-TP exchanges use data frames; zero-length RTR frames are
-      // rejected by IsoTpTransport's frame validation.
-      frame.remote = false;
       for (uint8_t i = 0; i < length; ++i) frame.data[i] = payload[i];
       return true;
     }
