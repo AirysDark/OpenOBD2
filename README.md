@@ -57,10 +57,15 @@ g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/OpenOBD2.cpp src/Translation/Deco
 This is not yet a vehicle-ready interface. A board-specific `ICanDriver`, correct CAN bit timing, STmin handling for sub-millisecond values, automotive electrical protection, and real-vehicle validation remain. The initial ISO-TP implementation supports classic CAN with standard 11-bit IDs only; it does not implement CAN FD, extended addressing, or every ISO-TP flow-control variation. Never connect Arduino GPIO directly to OBD-II CAN pins; use an appropriate automotive-protected transceiver/interface. Mode 04 can clear emissions diagnostic information and reset readiness monitors. Mode 08 can control vehicle systems; any future write/control support must be explicitly scoped and safety-reviewed.
 
 
-## GitHub firmware flasher (Keyestudio MAX)
+## GitHub Pages firmware flasher
 
-The browser flasher is published at https://airysdark.github.io/OpenOBD2/ after the **Deploy OpenOBD2 flasher** GitHub Actions workflow succeeds. It compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno`, then serves the resulting Intel HEX image through GitHub Pages. The flasher uses desktop Chrome/Edge Web Serial and the Uno STK500 bootloader.
+**Open the flasher:** https://airysdark.github.io/OpenOBD2/
+
+The page is deployed by the **Deploy OpenOBD2 flasher to GitHub Pages** workflow in `.github/workflows/deploy-flasher.yml`. In the repository settings, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**, then run that workflow from the Actions tab if the site has not been published yet.
+
+The workflow compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno` and publishes the Intel HEX image for browser-based USB flashing. Use desktop Chrome or Edge with Web Serial support.
 
 The `Drivers/` folder contains the CP210x Windows driver ZIP and self-contained PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
-**Board assumption:** Keyestudio MAX KS0500/KS0501, ATmega328P / Uno-compatible. The example uses MCP2515 CS D10 and Uno SPI pins D11 MOSI, D12 MISO, D13 SCK, with a 16 MHz MCP2515 oscillator and 500 kbit/s CAN. Confirm the module and wiring before use. This is a firmware upload path, not physical vehicle validation. Never connect MCU GPIO directly to OBD-II CAN-H/CAN-L.
+**Hardware assumption to verify:** the example currently targets an ATmega328P / Uno-compatible board, with MCP2515 CS on D10 and SPI on D11/D12/D13, and assumes a 16 MHz MCP2515 oscillator at 500 kbit/s. Confirm the exact board and CAN module before flashing or connecting to a vehicle. Never connect MCU GPIO directly to OBD-II CAN-H/CAN-L.
+
