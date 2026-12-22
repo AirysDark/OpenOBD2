@@ -46,6 +46,7 @@ Public reader methods and decoders currently cover:
 
 | PID | Parameter | Conversion / unit |
 |---|---|---|
+| `0x03` | Fuel system status, banks 1 and 2 | Status enum decoded from each byte's low two bits |
 | `0x06` | Short-term fuel trim, bank 1 | % (A − 128) × 100 / 128 |
 | `0x07` | Long-term fuel trim, bank 1 | % (A − 128) × 100 / 128 |
 | `0x08` | Short-term fuel trim, bank 2 | % (A − 128) × 100 / 128 |
