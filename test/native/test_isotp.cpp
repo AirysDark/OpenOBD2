@@ -8,6 +8,8 @@ public:
   uint8_t queued = 0;
   uint8_t readIndex = 0;
   uint32_t now = 0;
+  uint32_t delayedUs = 0;
+  uint8_t flowControlStmin = 0;
   uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
@@ -32,9 +34,8 @@ public:
       const uint8_t response[] = {4, 0x41, 0x0C, 0x1A, 0xF8};
       enqueue(0x7E8, response, sizeof(response));
     } else if (pciType == 1) {
-      // An unrelated CAN node must not be allowed to provide flow control.
       const uint8_t unrelatedFc[] = {0x30, 0, 0};
-      const uint8_t validFc[] = {0x30, 0, 0};
+      const uint8_t validFc[] = {0x30, 0, flowControlStmin};
       enqueue(0x123, unrelatedFc, sizeof(unrelatedFc));
       enqueue(0x7E8, validFc, sizeof(validFc));
     } else if (pciType == 2) {
@@ -54,6 +55,7 @@ public:
 
   uint32_t millis() const override { return now; }
   void delayMs(uint8_t ms) override { now += ms; }
+  void delayUs(uint16_t us) override { delayedUs += us; }
 };
 
 int main() {
@@ -72,6 +74,7 @@ int main() {
 
   {
     FakeCan can;
+    can.flowControlStmin = 0xF3;  // 300 microseconds between frames.
     openobd2::IsoTpTransport transport(can);
     const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
     uint8_t response[8] = {};
@@ -79,8 +82,20 @@ int main() {
     assert(transport.exchange(request, sizeof(request), response,
                               sizeof(response), responseLength, 100));
     assert(can.sentConsecutiveFrames == 1);
+    assert(can.delayedUs == 300);
     assert(responseLength == 4);
     assert(response[0] == 0x41 && response[1] == 0x0C);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlStmin = 0xF0;  // Reserved STmin must be rejected.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
   }
   return 0;
 }
