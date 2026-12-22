@@ -15,7 +15,7 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Supported-PID bitmap queries | Implemented |
 | ISO-TP over classic CAN, standard 11-bit IDs | Initial implementation; native-tested |
 | MCP2515 CAN adapter | Implemented; compile-tested and native-tested against stubs |
-| ELM-style text command interpreter | Initial command subset; native-tested; unsupported protocol/header commands now return `?` |
+| ELM-style text command interpreter | Initial command subset; native-tested; explicit protocol 6 selection/reporting is supported when the transport advertises it |
 | Keyestudio MAX firmware build | Arduino AVR Uno target compiles in GitHub Actions |
 | Browser firmware flasher | Published through GitHub Pages; physical USB flashing not yet verified |
 | UNO R4 Minima / UNO R4 WiFi adapters | Not yet implemented |
@@ -59,7 +59,7 @@ The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn(
 
 ## ISO-TP transport
 
-The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
+The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
 
 Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
 
@@ -80,10 +80,10 @@ The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The example po
 
 ## ELM-style command interpreter
 
-`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, Mode 01 requests, Mode 03, and Mode 04. Commands `ATH0/1`, `ATSP0/6`, `ATDP`, and `ATDPN` currently return `?` because the transport API does not expose CAN response IDs or protocol configuration/negotiation.
+`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, Mode 01 requests, Mode 03, and Mode 04. Commands `ATH0/1` and `ATSP0` currently return `?`. `ATSP6`, `ATDP`, and `ATDPN` use the transport's optional protocol capability hooks; unsupported transports return `?` rather than claiming a protocol.
 
 This is an independently written initial interpreter, not a complete ELM327 implementation and not copied PIC firmware. Important gaps:
-- Protocol selection and protocol reporting commands return `?` until a transport configuration/reporting interface is implemented.
+- Explicit protocol 6 selection (`ATSP6`) and reporting (`ATDP`, `ATDPN`) use optional transport capability hooks. The current ISO-TP transport identifies as protocol 6 (ISO 15765-4 CAN, 11-bit IDs, 500 kbit/s); the CAN driver itself must still be configured for 500 kbit/s. Automatic protocol detection (`ATSP0`) is not implemented.
 - Header commands return `?` because the current transport API does not return response CAN IDs; the interpreter no longer claims these options are enabled when they have no effect.
 - Only a subset of AT commands and diagnostic services is supported.
 
