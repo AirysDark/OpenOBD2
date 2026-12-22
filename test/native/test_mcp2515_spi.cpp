@@ -1,4 +1,5 @@
 #include <cassert>
+#include <cstdio>
 #include <cstdint>
 #include "Transport/Mcp2515Spi.h"
 
@@ -41,9 +42,19 @@ static void clearTx() {
   testSpiTxLength = 0;
   testSpiRxIndex = 0;
 }
+static uint8_t expectTxCount = 0;
 static void expectTx(const uint8_t* expected, uint8_t length) {
-  assert(testSpiTxLength == length);
-  for (uint8_t i = 0; i < length; ++i) assert(testSpiTx[i] == expected[i]);
+  ++expectTxCount;
+  if (testSpiTxLength != length) {
+    std::fprintf(stderr, "expectTx #%u length got=%u expected=%u\\n", expectTxCount, testSpiTxLength, length);
+    assert(testSpiTxLength == length);
+  }
+  for (uint8_t i = 0; i < length; ++i) {
+    if (testSpiTx[i] != expected[i]) {
+      std::fprintf(stderr, "expectTx #%u byte[%u] got=0x%02X expected=0x%02X\\n", expectTxCount, i, testSpiTx[i], expected[i]);
+      assert(testSpiTx[i] == expected[i]);
+    }
+  }
   assert(testCsLevel == HIGH);
 }
 
