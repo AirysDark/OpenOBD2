@@ -59,7 +59,7 @@ Public reader methods and decoders currently cover:
 | `0x42` | Control module voltage | V |
 | `0x46` | Ambient air temperature | °C |
 
-The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
+The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
 
 ## Latest translation milestone
 

@@ -14,6 +14,10 @@ public:
  // Reports whether the ECU's Mode 01 support bitmap advertises PID 01..E0.
  bool isPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
  bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
+ bool readShortTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
+ bool readLongTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
+ bool readShortTermFuelTrimBank2(float& percent,uint32_t timeoutMs=1000);
+ bool readLongTermFuelTrimBank2(float& percent,uint32_t timeoutMs=1000);
  bool readCoolantTemperature(int16_t&,uint32_t timeoutMs=1000); bool readEngineLoad(float&,uint32_t timeoutMs=1000);
  bool readFuelPressure(uint16_t&,uint32_t timeoutMs=1000); bool readIntakePressure(uint8_t&,uint32_t timeoutMs=1000); bool readTimingAdvance(float&,uint32_t timeoutMs=1000); bool readIntakeTemperature(int16_t&,uint32_t timeoutMs=1000);
  bool readMassAirFlow(float&,uint32_t timeoutMs=1000); bool readThrottlePosition(float&,uint32_t timeoutMs=1000); bool readFuelTankLevel(float&,uint32_t timeoutMs=1000); bool readControlModuleVoltage(float&,uint32_t timeoutMs=1000); bool readAmbientTemperature(int16_t&,uint32_t timeoutMs=1000);
