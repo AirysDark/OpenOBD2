@@ -109,7 +109,7 @@ GitHub Actions additionally builds and runs dedicated ISO-TP, extended PID, ELM 
 
 **Open the flasher:** https://airysdark.github.io/OpenOBD2/
 
-GitHub Pages is configured to publish from the `main` branch and `/docs` folder. Keep that source configuration; the Pages-related Actions workflow validates the source rather than taking over deployment.
+GitHub Pages is configured to deploy through **GitHub Actions**. Keep the Pages source set to GitHub Actions; do not switch it to the `main` branch `/docs` setting. The deployment workflow publishes the site, while the firmware build workflow compiles the Keyestudio MAX example and produces the HEX artifact.
 
 The firmware build workflow compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno`, publishes the resulting Intel HEX image to `docs/firmware.hex`, and uploads a downloadable workflow artifact. Use desktop Chrome or Microsoft Edge with Web Serial support to try the browser flasher. Actual USB flashing, bootloader communication, verification and board compatibility still need physical testing.
 
@@ -125,7 +125,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 - Added automated extended-PID tests to GitHub Actions.
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
 - Fixed the DTC decoder's output-string terminator and confirmed the native suite passed afterwards.
-- Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and to preserve the working GitHub Pages `main` → `/docs` setup.
+- Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and preserve the GitHub Actions-based Pages deployment.
 
 ## Safety and outstanding work
 
