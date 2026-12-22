@@ -140,6 +140,25 @@ int main() {
   raw[validRawCount - 1] = 0;
   assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, validRawCount, frame));
 
+  // Each fixed trailer field must be validated independently.
+  const uint16_t trailerStart = static_cast<uint16_t>(validRawCount - 10U);
+  const uint8_t trailerPositions[] = {
+      static_cast<uint8_t>(trailerStart),       // CRC delimiter
+      static_cast<uint8_t>(trailerStart + 2U),  // ACK delimiter
+      static_cast<uint8_t>(validRawCount - 7U)  // first EOF bit
+  };
+  for (uint8_t i = 0; i < sizeof(trailerPositions); ++i) {
+    const uint16_t countAgain = stuffAndAppendTrailer(bits, bitCount, raw, true);
+    raw[trailerPositions[i]] = 0;
+    assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, countAgain, frame));
+  }
+  const uint16_t ackSlotCount = stuffAndAppendTrailer(bits, bitCount, raw, true);
+  raw[ackSlotCount - 9U] = 1; // Recessive ACK is valid too.
+  assert(SoftwareCanDecoder::decodeRawStandardFrame(raw, ackSlotCount, frame));
+  const uint16_t badAckDelimiterCount = stuffAndAppendTrailer(bits, bitCount, raw, true);
+  raw[badAckDelimiterCount - 8U] = 0;
+  assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, badAckDelimiterCount, frame));
+
   assert(!SoftwareCanDecoder::decodeStandardFrame(0, 0, frame));
   const uint8_t notSof[34] = {1};
   assert(!SoftwareCanDecoder::decodeStandardFrame(notSof, sizeof(notSof), frame));
