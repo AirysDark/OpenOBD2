@@ -39,11 +39,13 @@ const PIDDescriptor pids[] = {
   {1,0x45,1,"Relative throttle position","%"},
   {1,0x46,1,"Ambient air temperature","degC"},
   {1,0x4D,2,"Time run with MIL on","min"},
-  {1,0x4E,2,"Time since diagnostic trouble codes cleared","min"},
-  {1,0x4C,1,"Commanded throttle actuator","%"}
+  {1,0x4C,1,"Commanded throttle actuator","%"},
+  {1,0x4D,2,"Time run with MIL on","min"},
+  {1,0x4E,2,"Time since diagnostic trouble codes cleared","min"}
 };
 const uint8_t count=static_cast<uint8_t>(sizeof(pids)/sizeof(pids[0]));
 }
 const PIDDescriptor* findPID(uint8_t mode,uint8_t pid){for(uint8_t i=0;i<count;++i)if(pids[i].mode==mode&&pids[i].pid==pid)return &pids[i];return 0;}
+const PIDDescriptor* pidAt(uint8_t index){return index<count?&pids[index]:0;}
 uint8_t pidCount(){return count;}
 }
