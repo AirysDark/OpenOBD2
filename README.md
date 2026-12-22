@@ -4,7 +4,7 @@ Original, modular Arduino OBD-II library. No ELM327 module or firmware dependenc
 
 ## Stage 1: core scaffold
 
-The core API, PID metadata, decoders, mock example, and native tests are in place. The repository now also includes a hardware-independent ISO-TP transport for classic 8-byte CAN frames using standard 11-bit OBD-II IDs. It handles single-frame and multi-frame payloads, flow control, and bounded response reassembly. A board-specific CAN driver is still required to connect this transport to a microcontroller's CAN controller and external transceiver.
+The core API, PID metadata, decoders, mock example, native tests, and an initial ELM-style text command interpreter are in place. The repository now also includes a hardware-independent ISO-TP transport for classic 8-byte CAN frames using standard 11-bit OBD-II IDs. It handles single-frame and multi-frame payloads, flow control, and bounded response reassembly. A board-specific CAN driver is still required to connect this transport to a microcontroller's CAN controller and external transceiver.
 
 ### Architecture
 
@@ -12,7 +12,7 @@ The core API, PID metadata, decoders, mock example, and native tests are in plac
 
 `ICanDriver` is the board-specific boundary. A compatible implementation for UNO R4 Minima, UNO R4 WiFi, or Keyestudio MAX can plug into the same `IsoTpTransport`; board support is not implemented yet. This removes the need for an ELM327-style protocol adapter, but not the physical CAN transceiver.
 
-### Included Mode 01 decoders
+### ELM-style command interpreter (initial subset)\n\n`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, `ATH0/1`, `ATSP0/6`, `ATDP`, `ATDPN`, Mode 01 requests, Mode 03, and Mode 04. It is independently written and does not include copied PIC firmware. This is not yet full ELM327 conformance: protocol selection is recorded as interpreter state, CAN headers are not emitted because the current transport API does not return CAN IDs, and Mode 04 is implemented only as a raw request and must be used cautiously.\n\nFirmware research notes: [`docs/ELM327_FIRMWARE_RESEARCH.md`](docs/ELM327_FIRMWARE_RESEARCH.md).\n\n### Included Mode 01 decoders
 
 - PID 04 engine load
 - PID 05 coolant temperature
