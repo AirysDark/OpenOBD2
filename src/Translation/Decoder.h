@@ -4,13 +4,17 @@
 namespace openobd2 { namespace Decoder {
 bool mode01EngineLoad(const uint8_t*, uint8_t, float&);
 bool mode01CoolantTemperature(const uint8_t*, uint8_t, int16_t&);
+bool mode01FuelPressure(const uint8_t*, uint8_t, uint16_t&);
 bool mode01IntakePressure(const uint8_t*, uint8_t, uint8_t&);
 bool mode01RPM(const uint8_t*, uint8_t, uint16_t&);
 bool mode01VehicleSpeed(const uint8_t*, uint8_t, uint8_t&);
+bool mode01TimingAdvance(const uint8_t*, uint8_t, float&);
 bool mode01IntakeTemperature(const uint8_t*, uint8_t, int16_t&);
 bool mode01MassAirFlow(const uint8_t*, uint8_t, float&);
 bool mode01ThrottlePosition(const uint8_t*, uint8_t, float&);
+bool mode01FuelTankLevel(const uint8_t*, uint8_t, float&);
 bool mode01ControlModuleVoltage(const uint8_t*, uint8_t, float&);
+bool mode01AmbientTemperature(const uint8_t*, uint8_t, int16_t&);
 bool decodeDTC(uint8_t, uint8_t, char output[6]);
 } }
 #endif
