@@ -1,62 +1,54 @@
-name: Deploy OpenOBD2 flasher to GitHub Pages
+name: Validate OpenOBD2 GitHub Pages source
 
 on:
   push:
     branches: [main]
     paths:
-      - "src/**"
-      - "examples/KeyestudioMaxMcp2515/**"
       - "docs/**"
-      - "Drivers/**"
-      - "library.properties"
+      - ".github/workflows/deploy-flasher.yml"
+  pull_request:
+    paths:
+      - "docs/**"
       - ".github/workflows/deploy-flasher.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  validate-pages-source:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Install Arduino CLI
-        uses: arduino/setup-arduino-cli@v2
-      - name: Install Uno core and MCP_CAN_lib
-        run: |
-          arduino-cli core update-index
-          arduino-cli core install arduino:avr
-          arduino-cli lib install MCP_CAN_lib
-          mkdir -p "$HOME/Arduino/libraries/OpenOBD2"
-          cp library.properties "$HOME/Arduino/libraries/OpenOBD2/"
-          cp -R src "$HOME/Arduino/libraries/OpenOBD2/"
-      - name: Compile OpenOBD2 Keyestudio MAX example
+      - name: Validate flasher page and published firmware
         run: |
           set -euo pipefail
-          mkdir -p build
-          arduino-cli compile --fqbn arduino:avr:uno --warnings all --libraries "$HOME/Arduino/libraries" --output-dir build examples/KeyestudioMaxMcp2515
-          HEX_FILE="$(find build -maxdepth 1 -type f -name '*.hex' ! -name '*.with_bootloader.hex' -print -quit)"
-          test -n "$HEX_FILE"
-          cp "$HEX_FILE" docs/firmware.hex
+          test -s docs/index.html
           test -s docs/firmware.hex
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          grep -q 'OpenOBD2' docs/index.html
+          if grep -qi 'prototype' docs/index.html; then
+            echo "Unexpected prototype tab or label found in the flasher page."
+            exit 1
+          fi
+          python3 - <<'PY'
+          from pathlib import Path
+
+          lines = Path("docs/firmware.hex").read_text().strip().splitlines()
+          assert lines, "Firmware HEX file is empty"
+          eof = False
+          for number, line in enumerate(lines, 1):
+              assert line.startswith(":"), f"Line {number}: missing Intel HEX marker"
+              try:
+                  record = bytes.fromhex(line[1:])
+              except ValueError as exc:
+                  raise AssertionError(f"Line {number}: invalid HEX record") from exc
+              assert len(record) >= 5, f"Line {number}: record too short"
+              assert len(record) == record[0] + 5, f"Line {number}: record length mismatch"
+              assert sum(record) % 256 == 0, f"Line {number}: checksum mismatch"
+              if record[3] == 1:
+                  assert number == len(lines), "Records found after EOF"
+                  eof = True
+          assert eof, "Intel HEX EOF record missing"
+          print(f"Validated {len(lines)} Intel HEX records.")
+          PY
