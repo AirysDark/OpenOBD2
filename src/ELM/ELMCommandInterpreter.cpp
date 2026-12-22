@@ -103,9 +103,12 @@ bool ELMCommandInterpreter::executeAT(const char* command, char* output, size_t 
   else if (equalsIgnoreCase(command, "ATL1")) { linefeeds_ = true; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATS0")) { spaces_ = false; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATS1")) { spaces_ = true; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATH0") || equalsIgnoreCase(command, "ATH1")) {
-    // Response CAN identifiers are not exposed by IDiagnosticTransport yet.
-    copyText(output, capacity, "?");
+  else if (equalsIgnoreCase(command, "ATH0")) {
+    if (transport_.supportsResponseCanId()) { headers_ = false; copyText(output, capacity, "OK"); }
+    else copyText(output, capacity, "?");
+  } else if (equalsIgnoreCase(command, "ATH1")) {
+    if (transport_.supportsResponseCanId()) { headers_ = true; copyText(output, capacity, "OK"); }
+    else copyText(output, capacity, "?");
   }
   else if (equalsIgnoreCase(command, "ATSP6")) {
     copyText(output, capacity, transport_.setProtocol(6) ? "OK" : "?");

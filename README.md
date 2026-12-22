@@ -22,9 +22,9 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- [Native tests passed](https://github.com/AirysDark/OpenOBD2/actions/runs/51052120074) on the latest interpreter and README changes.
-- [Keyestudio MAX firmware build passed](https://github.com/AirysDark/OpenOBD2/actions/runs/51052090459) after the interpreter fix.
-- [Pages validation/deployment workflow](https://github.com/AirysDark/OpenOBD2/actions/runs/51052118675) was queued for the latest README update when checked. GitHub Pages remains configured to publish from `main` → `/docs`.
+- The latest native test run exposed an ELM interpreter regression: ATH0/ATH1 were documented and tested but the command handler still returned `?`. This is fixed in the current source update; the rerun is pending.
+- The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51053637577).
+- GitHub Pages is configured to deploy through **GitHub Actions**, not directly from `main` → `/docs`. The deployment workflow is kept separate from native tests and firmware compilation.
 
 ## Architecture
 
@@ -120,7 +120,8 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 - Added supported Mode 01 PID bitmap helpers.
 - Added and tested Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level, ambient temperature, engine run time, distance travelled with the MIL on, and distance since diagnostic trouble codes were cleared.
 - Added optional response-CAN-ID capability hooks and implemented `ATH0/ATH1` header display for ISO-TP responses, with regression tests for supported and unsupported transports.
-- Tightened ELM-style interpreter honesty: protocol selection/query and response-header commands return `?` when the transport cannot support them.
+- Fixed the ATH0/ATH1 command handler to enable or disable response headers only when the transport exposes a CAN ID; tests cover supported and unsupported cases.
+- Protocol selection/query and response-header commands return `?` when the transport cannot support them.
 - Expanded PID metadata and updated the README list to match the implemented reader set.
 - Added automated extended-PID tests to GitHub Actions.
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
