@@ -6,6 +6,7 @@ static uint16_t word(const uint8_t* d) { return static_cast<uint16_t>(static_cas
 bool mode01FuelSystemStatus(const uint8_t* d,uint8_t n,FuelSystemStatus& bank1,FuelSystemStatus& bank2){if(!has(d,n,2))return false;bank1=static_cast<FuelSystemStatus>(d[0]&0x03U);bank2=static_cast<FuelSystemStatus>(d[1]&0x03U);return true;}
 bool mode01EngineLoad(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=pct(d[0]);return true;}
 static float fuelTrim(uint8_t a) { return (static_cast<float>(a) - 128.0f) * (100.0f / 128.0f); }
+bool mode01OxygenSensor(const uint8_t* d,uint8_t n,OxygenSensorReading& o){if(!has(d,n,2))return false;o.voltage=static_cast<float>(d[0])/200.0f;o.shortTermFuelTrimPercent=fuelTrim(d[1]);return true;}
 bool mode01ShortTermFuelTrimBank1(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=fuelTrim(d[0]);return true;}
 bool mode01LongTermFuelTrimBank1(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=fuelTrim(d[0]);return true;}
 bool mode01ShortTermFuelTrimBank2(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=fuelTrim(d[0]);return true;}

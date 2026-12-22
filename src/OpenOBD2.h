@@ -15,6 +15,7 @@ public:
  // Reports whether the ECU's Mode 01 support bitmap advertises PID 01..E0.
  bool isPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
  bool readFuelSystemStatus(FuelSystemStatus& bank1,FuelSystemStatus& bank2,uint32_t timeoutMs=1000);
+ bool readOxygenSensor1(OxygenSensorReading& reading,uint32_t timeoutMs=1000);
  bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
  bool readShortTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
  bool readLongTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);

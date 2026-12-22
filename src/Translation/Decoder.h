@@ -2,9 +2,11 @@
 #define OPENOBD2_DECODER_H
 #include <stdint.h>
 namespace openobd2 {
+struct OxygenSensorReading { float voltage; float shortTermFuelTrimPercent; };
 enum class FuelSystemStatus : uint8_t { OpenLoopInsufficientTemperature = 0, ClosedLoopOxygenFeedback = 1, OpenLoopLoadOrDeceleration = 2, OpenLoopSystemFault = 3 };
 namespace Decoder {
 bool mode01FuelSystemStatus(const uint8_t*, uint8_t, FuelSystemStatus&, FuelSystemStatus&);
+bool mode01OxygenSensor(const uint8_t*, uint8_t, OxygenSensorReading&);
 bool mode01EngineLoad(const uint8_t*, uint8_t, float&);
 bool mode01ShortTermFuelTrimBank1(const uint8_t*, uint8_t, float&);
 bool mode01LongTermFuelTrimBank1(const uint8_t*, uint8_t, float&);

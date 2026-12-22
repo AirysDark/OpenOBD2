@@ -61,6 +61,7 @@ Public reader methods and decoders currently cover:
 | `0x0F` | Intake air temperature | °C |
 | `0x10` | Mass air flow | g/s |
 | `0x11` | Throttle position | % |
+| `0x14` | Oxygen sensor 1 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1F` | Run time since engine start | seconds |
 | `0x21` | Distance travelled with MIL on | km |
 | `0x2F` | Fuel tank level input | % |
@@ -71,6 +72,8 @@ Public reader methods and decoders currently cover:
 The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
 
 ## Latest translation milestone
+
+Mode 01 PID `0x14` now exposes oxygen sensor 1 as an `OxygenSensorReading` containing voltage and short-term fuel trim. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, zero trim, truncated input, PID metadata, and the public API path. This implements the first oxygen-sensor record only; it does not claim support for all sensor pairs or wide-range sensor PIDs.
 
 Mode 01 PID `0x03` now has a typed reader for both fuel-system banks. `FuelSystemStatus` distinguishes open loop due to insufficient temperature, closed loop using oxygen-sensor feedback, open loop due to load/deceleration, and open loop due to a system fault. Native tests exercise the decoder, API path, and short-payload rejection. The status enum represents the two low-order status bits; other bits are not exposed by this API.
 

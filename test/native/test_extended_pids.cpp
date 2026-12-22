@@ -11,7 +11,7 @@ public:
                 uint8_t& len, uint32_t) override {
     if (!q || n != 2 || !r || cap < 3 || q[0] != 1) return false;
     r[0] = 0x41; r[1] = q[1]; len = 3;
-    if (q[1] == 0x03) { if (cap < 4) return false; r[2] = 0x01; r[3] = 0x03; len = 4; return true; }
+    if (q[1] == 0x03 || q[1] == 0x14) { if (cap < 4) return false; r[2] = q[1] == 0x03 ? 0x01 : 0x64; r[3] = q[1] == 0x03 ? 0x03 : 0x80; len = 4; return true; }
     switch (q[1]) {
       case 0x0A: r[2] = 50; return true;
       case 0x0E: r[2] = 128; return true;
@@ -33,6 +33,12 @@ int main() {
   assert(bank1 == openobd2::FuelSystemStatus::ClosedLoopOxygenFeedback);
   assert(bank2 == openobd2::FuelSystemStatus::OpenLoopSystemFault);
   assert(!openobd2::Decoder::mode01FuelSystemStatus(fuelStatusBytes, 1, bank1, bank2));
+  const uint8_t oxygenBytes[] = {0x64, 0x80};
+  openobd2::OxygenSensorReading oxygen = {0.0f, 99.0f};
+  assert(openobd2::Decoder::mode01OxygenSensor(oxygenBytes, 2, oxygen));
+  assert(std::fabs(oxygen.voltage - 0.5f) < 0.001f);
+  assert(std::fabs(oxygen.shortTermFuelTrimPercent) < 0.001f);
+  assert(!openobd2::Decoder::mode01OxygenSensor(oxygenBytes, 1, oxygen));
   const uint8_t a50[] = {50};
   uint16_t fuelPressure = 0;
   assert(openobd2::Decoder::mode01FuelPressure(a50, 1, fuelPressure));
@@ -49,13 +55,16 @@ int main() {
   const uint8_t a60[] = {60};
   assert(openobd2::Decoder::mode01AmbientTemperature(a60, 1, ambient));
   assert(ambient == 20);
-  assert(openobd2::findPID(1, 0x03)); assert(openobd2::findPID(1, 0x0A)); assert(openobd2::findPID(1, 0x0E));
+  assert(openobd2::findPID(1, 0x03)); assert(openobd2::findPID(1, 0x14)); assert(openobd2::findPID(1, 0x0A)); assert(openobd2::findPID(1, 0x0E));
   assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x46));
   PidFake fake;
   openobd2::OpenOBD2 obd(fake);
   assert(obd.readFuelSystemStatus(bank1, bank2));
   assert(bank1 == openobd2::FuelSystemStatus::ClosedLoopOxygenFeedback);
   assert(bank2 == openobd2::FuelSystemStatus::OpenLoopSystemFault);
+  assert(obd.readOxygenSensor1(oxygen));
+  assert(std::fabs(oxygen.voltage - 0.5f) < 0.001f);
+  assert(std::fabs(oxygen.shortTermFuelTrimPercent) < 0.001f);
   assert(obd.readFuelPressure(fuelPressure) && fuelPressure == 150);
   assert(obd.readTimingAdvance(timing) && std::fabs(timing) < 0.001f);
   assert(obd.readFuelTankLevel(tank) && std::fabs(tank - (128.0f * 100.0f / 255.0f)) < 0.001f);
