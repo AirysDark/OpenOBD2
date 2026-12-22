@@ -49,16 +49,17 @@ Therefore, do **not** connect vehicle CAN-H or CAN-L directly to unprotected Ard
 
 - `destuff()` removes stuff bits from a caller-selected raw-bit region. The caller must stop the region at the end of the CRC sequence; CRC delimiter/ACK/EOF are not part of the stuffed region.
 - `crc15()` calculates classic CAN CRC-15 with polynomial `0x4599` over de-stuffed bits.
-- `decodeStandardFrame()` checks SOF, standard 11-bit data-frame control bits, DLC (0–8), exact field length, and CRC, then extracts the identifier and payload into the existing `CanFrame` type. It accepts a de-stuffed SOF-through-CRC sequence, not raw GPIO samples.
-- `test/native/test_software_can_decoder.cpp` creates a valid standard frame, verifies decoded payload bytes, corrupts CRC to test rejection, and checks stuffing/input validation. The native CI workflow compiles and runs this test.
+- `decodeStandardFrame()` checks SOF, standard 11-bit data-frame control bits, DLC (0–8), exact field length, and CRC, then extracts the identifier and payload into the existing `CanFrame` type. It accepts a de-stuffed SOF-through-CRC sequence.
+- `decodeRawStandardFrame()` accepts a stuffed standard data frame from SOF through EOF. It de-stuffs the frame through the CRC sequence, determines the stuffed-field endpoint from DLC, checks CRC, validates CRC delimiter/ACK delimiter/seven EOF bits, and extracts the frame. It does not perform live sampling.
+- `test/native/test_software_can_decoder.cpp` generates a valid frame, inserts stuff bits, appends trailer fields, verifies decoded payload bytes, and checks CRC/trailer corruption and invalid stuffing. The native CI workflow compiles and runs this test.
 
 These pieces are intentionally independent of a particular MCU so they can be tested on a desktop compiler and later reused by a sampler/driver. They do not yet implement edge synchronization, sample timing, raw waveform-to-frame parsing, CRC delimiter/ACK/EOF validation, transmission, arbitration, error frames, or bus-off recovery.
 
 ## Next implementation and acceptance gates
 
 1. Add a `SoftwareCanSampler` interface for timestamped dominant/recessive samples and synthetic waveform fixtures.
-2. Build a stateful raw-bit parser that determines the stuffed region from the DLC and validates CRC delimiter, ACK slot/delimiter, EOF, and intermission.
-3. Add standard/extended identifiers and remote-frame handling, or explicitly reject unsupported frame types.
+2. Add standard/extended identifiers and remote-frame support, or continue explicitly rejecting unsupported frame types.
+3. Decide how the sampler will expose a valid dominant/recessive state from the on-board electrical front end, then connect its samples to the raw-frame parser.
 4. Measure sampling cycle budget and jitter on each target board/compiler. At 500 kbit/s the bit time is 2 microseconds; the ATmega328P at 16 MHz has 32 CPU cycles per bit.
 5. Define and validate a safe on-board electrical signal acquisition/transmit stage. A plug-in adapter is not part of the product requirement, but the circuit must still correctly sense and drive the differential bus.
 6. Bench-test receive-only against generated CAN waveforms before implementing active transmit, arbitration, ACK monitoring, retransmission, and error recovery.
