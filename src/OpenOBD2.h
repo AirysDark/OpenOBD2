@@ -41,6 +41,10 @@ public:
  bool readEvapSystemVaporPressure(float& pressurePa,uint32_t timeoutMs=1000);
  bool readAbsoluteLoad(float& percent,uint32_t timeoutMs=1000);
  bool readCommandedEquivalenceRatio(float& ratio,uint32_t timeoutMs=1000);
+ bool readRelativeThrottlePosition(float& percent,uint32_t timeoutMs=1000);
+ bool readCommandedThrottleActuator(float& percent,uint32_t timeoutMs=1000);
+ bool readRunTimeWithMILOn(uint16_t& minutes,uint32_t timeoutMs=1000);
+ bool readTimeSinceCodesCleared(uint16_t& minutes,uint32_t timeoutMs=1000);
 private:
  IDiagnosticTransport& transport_;
  bool readMode01(uint8_t pid,uint8_t* data,uint8_t requiredBytes,uint32_t timeoutMs);
