@@ -1,5 +1,8 @@
 # OpenOBD2
 
+**Live firmware flasher:** https://airysdark.github.io/OpenOBD2/
+
+
 Original, modular Arduino OBD-II library. No ELM327 module or firmware dependency.
 
 ## Stage 1: core scaffold
