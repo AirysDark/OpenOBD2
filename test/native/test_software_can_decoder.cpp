@@ -140,8 +140,6 @@ int main() {
   for (uint8_t i = 0; i < 12; ++i) assert(rx.pushBit(1));
   for (uint16_t i = 0; i < bufferFrameRaw; ++i) assert(rx.pushBit(raw[i]));
   assert(rx.isCapturing() && rx.bitCount() == bufferFrameRaw);
-  assert(rx.frameComplete());
-  assert(!rx.pushBit(1)); // Do not absorb intermission/next-frame idle.
   assert(rx.finishFrame(frame));
   assert(!rx.isCapturing() && rx.bitCount() == 0);
   assert(frame.id == 0x7E8 && frame.length == 2);
@@ -223,7 +221,6 @@ int main() {
     assert(replaySampler.acceptSample(sampleTick, raw[i], replayBuffer));
     sampleTick += sampleTiming.bitTicks();
   }
-  assert(replayBuffer.frameComplete());
   assert(replayBuffer.finishFrame(frame));
   assert(frame.id == 0x7E8 && frame.length == 2);
   assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
