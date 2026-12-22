@@ -79,13 +79,17 @@ Public reader methods and decoders currently cover:
 | `0x32` | Evaporative system vapor pressure | Pa, `(AB − 32768) / 4` |
 | `0x33` | Barometric pressure | kPa (A) |
 | `0x42` | Control module voltage | V |
+| `0x43` | Absolute load value | % (`AB × 100 / 255`)
+| `0x44` | Commanded equivalence ratio | ratio (`AB × 2 / 65536`)
 | `0x46` | Ambient air temperature | °C |
 
 The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle. The public API now also exposes `readOxygenSensor8()` for PID `0x1B` and `readOxygenSensor7()` for PID `0x1A`.
 
 ## Latest translation milestone
 
-Mode 01 translation now includes commanded EGR (PID `0x2C`), EGR error (PID `0x2D`), commanded evaporative purge (PID `0x2E`), evaporative-system vapor pressure (PID `0x32`), and barometric pressure (PID `0x33`). Typed `OpenOBD2` readers expose these values; the EGR/purge percentage conversions and signed EGR-error conversion have native decoder and fake-transport API regression coverage. Evaporative-system vapor pressure uses the signed offset formula `(AB − 32768) / 4` and is returned in pascals; tests cover zero, the −0.25 Pa boundary sample, and truncated payload rejection. Barometric pressure is returned directly in kPa. These tests validate software conversion paths only; ECU support and physical CAN operation vary by vehicle and remain to be tested.
+Mode 01 translation now includes absolute load (PID `0x43`) and commanded equivalence ratio (PID `0x44`). Absolute load uses the two-byte conversion `AB × 100 / 255`; commanded equivalence ratio uses `AB × 2 / 65536`. Both have typed public readers and native decoder/fake-transport regression coverage for representative values and truncated input. These are software translation tests, not vehicle validation.
+
+Mode 01 translation also includes commanded EGR (PID `0x2C`), EGR error (PID `0x2D`), commanded evaporative purge (PID `0x2E`), evaporative-system vapor pressure (PID `0x32`), and barometric pressure (PID `0x33`). Typed `OpenOBD2` readers expose these values; the EGR/purge percentage conversions and signed EGR-error conversion have native decoder and fake-transport API regression coverage. Evaporative-system vapor pressure uses the signed offset formula `(AB − 32768) / 4` and is returned in pascals; tests cover zero, the −0.25 Pa boundary sample, and truncated payload rejection. Barometric pressure is returned directly in kPa. These tests validate software conversion paths only; ECU support and physical CAN operation vary by vehicle and remain to be tested.
 
 Mode 01 PID `0x1B` now exposes legacy narrowband oxygen sensor 8 through `readOxygenSensor8()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage, including a non-zero trim sample (`0x90` → 12.5%). PIDs `0x14`–`0x1B` are now covered by the public oxygen-sensor readers. This extends software translation only and does not alter the CAN controller hardware requirement.
 
@@ -155,6 +159,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added Mode 01 PID `0x43` absolute-load and PID `0x44` commanded-equivalence-ratio decoders, PID metadata, typed `OpenOBD2` readers, and native regression coverage for 100% absolute load, a 1.0 equivalence ratio, and short-payload rejection.
 - Added Mode 01 PID `0x32` evaporative-system vapor-pressure translation using `(AB − 32768) / 4` Pa, with a typed public reader and regression coverage for zero pressure, a negative boundary sample, and truncated payload rejection.
 - Hardened MCP2515 receive handling: when RXB0/RXB1 reports an invalid classic-CAN DLC (> 8), the SPI layer now clears that buffer's receive interrupt flag before returning failure, preventing a malformed frame from remaining pending and repeatedly blocking polling. Added a mock-SPI regression assertion for the full READ RX BUFFER plus CANINTF clear sequence. This is software regression coverage only; the driver still needs register-simulated runtime tests and hardware validation.
 - Added sequential MCP2515 SPI burst reads/writes with input validation and mock-SPI tests; corrected the test fixture to account for command/address clocks, then confirmed the native suite passed on commit `52f7d98`.
