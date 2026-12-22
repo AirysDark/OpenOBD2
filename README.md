@@ -22,9 +22,9 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- [Native tests passed with the new runtime/distance PID implementation](https://github.com/AirysDark/OpenOBD2/actions/runs/51051505976).
-- The [Keyestudio MAX firmware build](https://github.com/AirysDark/OpenOBD2/actions/runs/51051500566) was still running for the updated firmware code when this README was updated.
-- The latest [Pages build and deployment validation](https://github.com/AirysDark/OpenOBD2/actions/runs/51051560385) was queued for this documentation commit. GitHub Pages remains configured to publish from `main` → `/docs`.
+- [Native tests passed](https://github.com/AirysDark/OpenOBD2/actions/runs/51052120074) on the latest interpreter and README changes.
+- [Keyestudio MAX firmware build passed](https://github.com/AirysDark/OpenOBD2/actions/runs/51052090459) after the interpreter fix.
+- [Pages validation/deployment workflow](https://github.com/AirysDark/OpenOBD2/actions/runs/51052118675) was queued for the latest README update when checked. GitHub Pages remains configured to publish from `main` → `/docs`.
 
 ## Architecture
 
