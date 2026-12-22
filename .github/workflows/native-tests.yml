@@ -8,11 +8,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile native tests
+      - name: Compile core native tests
         run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/OpenOBD2.cpp src/Translation/Decoder.cpp src/PIDs/PIDDatabase.cpp src/Transport/IsoTpTransport.cpp test/native/test_main.cpp -o openobd2_tests
-      - name: Run native tests
+      - name: Run core native tests
         run: ./openobd2_tests
       - name: Compile ISO-TP tests
         run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/Transport/IsoTpTransport.cpp test/native/test_isotp.cpp -o isotp_tests
       - name: Run ISO-TP tests
         run: ./isotp_tests
+      - name: Compile ELM interpreter tests
+        run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/ELM/ELMCommandInterpreter.cpp test/native/test_elm_interpreter.cpp -o elm_interpreter_tests
+      - name: Run ELM interpreter tests
+        run: ./elm_interpreter_tests
