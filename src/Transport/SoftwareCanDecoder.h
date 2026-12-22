@@ -32,8 +32,6 @@ public:
                                      uint16_t rawCount, CanFrame& frame);
 };
 
-};
-
 // Fixed-capacity collector for a timing layer that already supplies one
 // sampled logic bit at a time. It detects SOF and buffers through EOF, but
 // deliberately does not implement GPIO timing or infer the EOF boundary.
