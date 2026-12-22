@@ -8,6 +8,11 @@ class OpenOBD2 {
 public:
  explicit OpenOBD2(IDiagnosticTransport& transport);
  Status request(uint8_t mode,uint8_t pid,const uint8_t* extra,uint8_t extraLength,uint8_t* response,uint8_t responseCapacity,uint8_t& responseLength,uint32_t timeoutMs=1000);
+ // Read the four-byte Mode 01 support bitmap for base PID 00, 20, 40, ... C0.
+ // Bit 7 of bitmap[0] describes basePid+1; bit 0 of bitmap[3] describes basePid+32.
+ bool readSupportedPidBitmap(uint8_t basePid,uint8_t bitmap[4],uint32_t timeoutMs=1000);
+ // Reports whether the ECU's Mode 01 support bitmap advertises PID 01..E0.
+ bool isPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
  bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
  bool readCoolantTemperature(int16_t&,uint32_t timeoutMs=1000); bool readEngineLoad(float&,uint32_t timeoutMs=1000);
  bool readIntakePressure(uint8_t&,uint32_t timeoutMs=1000); bool readIntakeTemperature(int16_t&,uint32_t timeoutMs=1000);
