@@ -42,8 +42,13 @@ int main() {
   assert(std::strstr(out, "NO DATA") != nullptr);
   transport.fail = false;
   assert(elm.processLine("ATSP6", out, sizeof(out)));
+  assert(std::strstr(out, "?") != nullptr);
   assert(elm.processLine("ATDPN", out, sizeof(out)));
-  assert(std::strstr(out, "6") != nullptr);
+  assert(std::strstr(out, "?") != nullptr);
+  assert(elm.processLine("ATDP", out, sizeof(out)));
+  assert(std::strstr(out, "?") != nullptr);
+  assert(elm.processLine("ATH1", out, sizeof(out)));
+  assert(std::strstr(out, "?") != nullptr);
   assert(elm.processLine("03", out, sizeof(out)));
   assert(std::strstr(out, "43") != nullptr);
   assert(elm.processLine("ATZ", out, sizeof(out)));
