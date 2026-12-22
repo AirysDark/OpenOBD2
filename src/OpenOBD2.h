@@ -1,0 +1,20 @@
+#ifndef OPENOBD2_H
+#define OPENOBD2_H
+#include <stdint.h>
+#include "Transport/IDiagnosticTransport.h"
+namespace openobd2 {
+enum class Status:uint8_t{Ok=0,TransportError,Timeout,BufferTooSmall,NegativeResponse,MalformedResponse,UnsupportedPid};
+class OpenOBD2 {
+public:
+ explicit OpenOBD2(IDiagnosticTransport& transport);
+ Status request(uint8_t mode,uint8_t pid,const uint8_t* extra,uint8_t extraLength,uint8_t* response,uint8_t responseCapacity,uint8_t& responseLength,uint32_t timeoutMs=1000);
+ bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
+ bool readCoolantTemperature(int16_t&,uint32_t timeoutMs=1000); bool readEngineLoad(float&,uint32_t timeoutMs=1000);
+ bool readIntakePressure(uint8_t&,uint32_t timeoutMs=1000); bool readIntakeTemperature(int16_t&,uint32_t timeoutMs=1000);
+ bool readMassAirFlow(float&,uint32_t timeoutMs=1000); bool readThrottlePosition(float&,uint32_t timeoutMs=1000); bool readControlModuleVoltage(float&,uint32_t timeoutMs=1000);
+private:
+ IDiagnosticTransport& transport_;
+ bool readMode01(uint8_t pid,uint8_t* data,uint8_t requiredBytes,uint32_t timeoutMs);
+};
+}
+#endif
