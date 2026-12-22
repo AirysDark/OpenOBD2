@@ -60,12 +60,15 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
     const uint32_t txStarted = can_.millis();
     CanFrame fc = {};
     bool gotFc = false;
+    uint32_t flowControlId = 0;
     while (!gotFc) {
       if (!waitFrame(fc, txStarted, timeoutMs)) return false;
       if (fc.extended || fc.remote || fc.length != kFrameSize ||
-          fc.data[0] >> 4U != 3U) continue;
+          fc.id < config_.responseIdMin || fc.id > config_.responseIdMax ||
+          (fc.data[0] >> 4U) != 3U) continue;
       gotFc = true;
     }
+    flowControlId = fc.id;
     if ((fc.data[0] & 0x0FU) != 0) return false;  // Wait/overflow: unsupported.
     uint8_t blockSize = fc.data[1];
     uint8_t sentInBlock = 0;
@@ -92,7 +95,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
         while (!gotFc) {
           if (!waitFrame(fc, fcStarted, timeoutMs)) return false;
           if (fc.extended || fc.remote || fc.length != kFrameSize ||
-              (fc.data[0] >> 4U) != 3U) continue;
+              fc.id != flowControlId || (fc.data[0] >> 4U) != 3U) continue;
           gotFc = true;
         }
         if ((fc.data[0] & 0x0FU) != 0) return false;
