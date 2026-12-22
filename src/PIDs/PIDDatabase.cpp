@@ -19,6 +19,7 @@ const PIDDescriptor pids[] = {
   {1,0x14,2,"Oxygen sensor 1 voltage and short-term fuel trim","V, %"},
   {1,0x15,2,"Oxygen sensor 2 voltage and short-term fuel trim","V, %"},
   {1,0x16,2,"Oxygen sensor 3 voltage and short-term fuel trim","V, %"},
+  {1,0x17,2,"Oxygen sensor 4 voltage and short-term fuel trim","V, %"},
   {1,0x1F,2,"Run time since engine start","s"},
   {1,0x21,2,"Distance travelled with MIL on","km"},
   {1,0x2F,1,"Fuel tank level","%"},
