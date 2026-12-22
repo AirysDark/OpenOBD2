@@ -1,0 +1,45 @@
+#include <cassert>
+#include <cstring>
+#include <iostream>
+#include "ELM/ELMCommandInterpreter.h"
+
+class FakeTransport : public openobd2::IDiagnosticTransport {
+public:
+  bool fail = false;
+  bool exchange(const uint8_t* q, uint8_t n, uint8_t* r, uint8_t cap,
+                uint8_t& len, uint32_t) override {
+    if (fail || !q || !r || cap < 4) return false;
+    if (n == 2 && q[0] == 0x01 && q[1] == 0x0C) {
+      r[0]=0x41; r[1]=0x0C; r[2]=0x1A; r[3]=0xF8; len=4; return true;
+    }
+    if (n == 1 && q[0] == 0x03) {
+      r[0]=0x43; r[1]=0x01; r[2]=0x33; r[3]=0; len=4; return true;
+    }
+    return false;
+  }
+};
+
+int main() {
+  FakeTransport transport;
+  openobd2::ELMCommandInterpreter elm(transport);
+  char out[192];
+  assert(elm.processLine("ATI", out, sizeof(out)));
+  assert(std::strstr(out, "OpenOBD2 ELM-compatible interpreter") != nullptr);
+  assert(elm.processLine("ATE0", out, sizeof(out)));
+  assert(std::strstr(out, "OK") != nullptr);
+  assert(elm.processLine("010C", out, sizeof(out)));
+  assert(std::strstr(out, "41 0C 1A F8") != nullptr);
+  assert(elm.processLine("ATS0", out, sizeof(out)));
+  assert(elm.processLine("010C", out, sizeof(out)));
+  assert(std::strstr(out, "410C1AF8") != nullptr);
+  assert(elm.processLine("ATSP6", out, sizeof(out)));
+  assert(elm.processLine("ATDPN", out, sizeof(out)));
+  assert(std::strstr(out, "6") != nullptr);
+  assert(elm.processLine("03", out, sizeof(out)));
+  assert(std::strstr(out, "43") != nullptr);
+  assert(elm.processLine("ATZ", out, sizeof(out)));
+  assert(std::strstr(out, "ELM327 v1.5") != nullptr);
+  assert(elm.processLine("INVALID", out, sizeof(out)));
+  assert(std::strstr(out, "?") != nullptr);
+  std::cout << "ELM interpreter tests passed\n";
+}
