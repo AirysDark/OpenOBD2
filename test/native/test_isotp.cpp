@@ -14,7 +14,8 @@ public:
   bool flowControlExtended = false;
   uint8_t flowControlLength = 8;
   bool injectMalformedResponses = false;
-  bool injectFlowControlWait = false;
+  uint8_t flowControlWaitFrames = 0;
+  uint8_t flowControlFinalStatus = 0;
   uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
@@ -48,9 +49,10 @@ public:
     } else if (pciType == 1) {
       const uint8_t unrelatedFc[] = {0x30, 0, 0};
       const uint8_t waitFc[] = {0x31, 0, 0};
-      const uint8_t validFc[] = {0x30, 0, flowControlStmin};
+      const uint8_t validFc[] = {
+          static_cast<uint8_t>(0x30U | flowControlFinalStatus), 0, flowControlStmin};
       enqueue(0x123, unrelatedFc, sizeof(unrelatedFc));
-      if (injectFlowControlWait)
+      for (uint8_t i = 0; i < flowControlWaitFrames; ++i)
         enqueue(0x7E8, waitFc, sizeof(waitFc));
       enqueue(0x7E8, validFc, sizeof(validFc));
       queue[queued - 1].remote = flowControlRemote;
@@ -154,7 +156,7 @@ int main() {
 
   {
     FakeCan can;
-    can.injectFlowControlWait = true;  // WAIT must be followed by CTS.
+    can.flowControlWaitFrames = 1;  // WAIT must be followed by CTS.
     openobd2::IsoTpTransport transport(can);
     const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
     uint8_t response[8] = {};
@@ -162,6 +164,30 @@ int main() {
     assert(transport.exchange(request, sizeof(request), response,
                               sizeof(response), responseLength, 100));
     assert(can.sentConsecutiveFrames == 1);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlWaitFrames = 4;  // More than three WAIT frames must abort.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 0);
+  }
+
+  {
+    FakeCan can;
+    can.flowControlFinalStatus = 2;  // Flow-control overflow must abort.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 0);
   }
 
   {
