@@ -6,7 +6,6 @@
 
 namespace openobd2 {
 
-// Classic CAN frame abstraction. CAN drivers must return only valid frames.
 struct CanFrame {
   uint32_t id;
   uint8_t length;
@@ -20,10 +19,10 @@ public:
   virtual ~ICanDriver() {}
   virtual bool begin() = 0;
   virtual bool send(const CanFrame& frame) = 0;
-  // Wait up to timeoutMs for one frame. Return false on timeout/error.
   virtual bool receive(CanFrame& frame, uint32_t timeoutMs) = 0;
   virtual uint32_t millis() const = 0;
   virtual void delayMs(uint8_t durationMs) = 0;
+  virtual void delayUs(uint16_t durationUs) = 0;
 };
 
 struct IsoTpConfig {
@@ -39,7 +38,6 @@ struct IsoTpConfig {
 };
 
 // ISO 15765-2 transport for classic 8-byte CAN frames and 11-bit OBD-II IDs.
-// The caller supplies an already configured CAN driver/transceiver.
 class IsoTpTransport : public IDiagnosticTransport {
 public:
   explicit IsoTpTransport(ICanDriver& can, const IsoTpConfig& config = IsoTpConfig());
@@ -52,6 +50,7 @@ private:
   bool sendFlowControl(uint32_t responseId);
   bool waitFrame(CanFrame& frame, uint32_t started, uint32_t timeoutMs);
   bool validResponseId(const CanFrame& frame) const;
+  bool applySeparationTime(uint8_t encodedStmin);
 };
 
 }  // namespace openobd2
