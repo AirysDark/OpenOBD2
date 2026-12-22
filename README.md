@@ -165,6 +165,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added `isRegisteredPidSupported(pid, supported)` to combine local Mode 01 decoder registration with the ECU's Mode 01 support bitmap. Native fake-transport tests cover a supported registered PID, a registered-but-not-advertised PID, and an unregistered PID. This is ECU-advertisement logic tested with simulated responses, not a live-vehicle test.
 - Fixed the PID metadata table after the indexed-enumeration regression test exposed a duplicate `0x4D` entry and incorrect ordering around `0x4C`. The table now contains one descriptor per PID in ascending order, so `pidAt(i)` and `findPID(mode, pid)` resolve to the same descriptor.
 - Added `pidAt(index)` for indexed PID metadata enumeration; applications can iterate the registered descriptors using `pidCount()` without maintaining a duplicate PID list. Tests check descriptor consistency, payload bounds, and out-of-range handling.
 - Added `readMode01Raw()` as a generic Mode 01 payload API for applications that want to apply their own translation. It validates PID metadata, checks capacity, strips the positive-response prefix, and clears output length on failure; native tests cover success, insufficient capacity, and unsupported PID.
@@ -246,4 +247,4 @@ for (uint8_t i = 0; i < openobd2::pidCount(); ++i) {
 }
 ```
 
-`pidAt()` returns `nullptr` for an index outside the table. The native extended-PID suite checks every descriptor is usable, can be found again by mode/PID, has a bounded payload length, and that an out-of-range index is rejected. The metadata list is a list of PIDs registered by this library, not a guarantee that a particular ECU supports them; query the ECU's supported-PID bitmap separately.
+`pidAt()` returns `nullptr` for an index outside the table. The native extended-PID suite checks every descriptor is usable, can be found again by mode/PID, has a bounded payload length, and that an out-of-range index is rejected. The metadata list is a list of PIDs registered by this library, not a guarantee that a particular ECU supports them; query the ECU's supported-PID bitmap separately. `isRegisteredPidSupported(pid, supported)` combines both checks: it returns `false` for an unregistered PID or a failed bitmap query, and otherwise sets `supported` to the ECU's advertised bit value. This prevents an application from confusing a PID implemented by the library with one the connected ECU says it supports.
