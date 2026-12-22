@@ -22,7 +22,7 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- The latest native test run exposed an ELM interpreter regression: ATH0/ATH1 were documented and tested but the command handler still returned `?`. This is fixed in the current source update; the rerun is pending.
+- The latest native test run exposed an ELM interpreter regression: ATH0/ATH1 were documented and tested but the command handler still returned `?`. The command handler is fixed; the current test rerun exposed a test-state issue because `ATS0` had disabled spaces earlier in the same test. The test now explicitly restores `ATS1` before checking the spaced header output.
 - The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51053637577).
 - GitHub Pages is configured to deploy through **GitHub Actions**, not directly from `main` → `/docs`. The deployment workflow is kept separate from native tests and firmware compilation.
 

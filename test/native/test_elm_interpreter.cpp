@@ -73,6 +73,7 @@ int main() {
   assert(elm.processLine("ATDPN", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
   transport.protocolSupported = true;
+  assert(elm.processLine("ATS1", out, sizeof(out)));
   assert(elm.processLine("ATH1", out, sizeof(out)));
   assert(std::strstr(out, "OK") != nullptr);
   assert(elm.processLine("010C", out, sizeof(out)));
