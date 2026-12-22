@@ -285,3 +285,10 @@ for (uint8_t i = 0; i < openobd2::pidCount(); ++i) {
 ```
 
 `pidAt()` returns `nullptr` for an index outside the table. The native extended-PID suite checks every descriptor is usable, can be found again by mode/PID, has a bounded payload length, and that an out-of-range index is rejected. The metadata list is a list of PIDs registered by this library, not a guarantee that a particular ECU supports them; query the ECU's supported-PID bitmap separately. `isRegisteredPidSupported(pid, supported)` combines both checks: it returns `false` for an unregistered PID or a failed bitmap query, and otherwise sets `supported` to the ECU's advertised bit value. This prevents an application from confusing a PID implemented by the library with one the connected ECU says it supports.
+
+
+### Timestamp-checked software CAN sampling gate
+
+Added `SoftwareCanSampler`, a portable timestamp gate that computes the first sample deadline from the SOF-edge timestamp and the configured sample point, advances by one bit period per accepted sample, tolerates a caller-selected timing window, handles 32-bit timer rollover, and stops capture on invalid levels or timing errors. Native tests cover sample-point scheduling, tolerated jitter, rollover, excessive lateness, invalid logic levels, and invalid tolerance settings.
+
+This is a scheduler-facing primitive, not a live CAN receiver: board-specific code must still detect the SOF edge, configure and service a hardware timer, sample the protected logic-level signal at the deadlines, and establish frame termination/error handling. It does not read pins or schedule interrupts itself. The ATmega328P 16 MHz / 500 kbit/s plan has 32 CPU clock ticks per bit, so actual interrupt latency and generated code must be measured before claiming reliable reception. No vehicle connection or physical CAN test has been performed.
