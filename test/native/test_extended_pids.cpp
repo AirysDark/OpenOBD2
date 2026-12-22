@@ -23,7 +23,9 @@ public:
       case 0x46: r[2] = 60; return true;
       case 0x1F: case 0x21: case 0x31: case 0x32:
         if (cap < 4) return false;
-        r[2] = 0x01; r[3] = 0x2C; len = 4; return true;
+        if (q[1] == 0x32) { r[2] = 0x80; r[3] = 0x00; }
+        else { r[2] = 0x01; r[3] = 0x2C; }
+        len = 4; return true;
       default: return false;
     }
   }
