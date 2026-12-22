@@ -3,6 +3,7 @@ namespace openobd2 { namespace Decoder {
 static bool has(const uint8_t* d, uint8_t n, uint8_t need) { return d != 0 && n >= need; }
 static float pct(uint8_t a) { return (static_cast<float>(a) * 100.0f) / 255.0f; }
 static uint16_t word(const uint8_t* d) { return static_cast<uint16_t>(static_cast<uint16_t>(d[0]) * 256U + d[1]); }
+bool mode01FuelSystemStatus(const uint8_t* d,uint8_t n,FuelSystemStatus& bank1,FuelSystemStatus& bank2){if(!has(d,n,2))return false;bank1=static_cast<FuelSystemStatus>(d[0]&0x03U);bank2=static_cast<FuelSystemStatus>(d[1]&0x03U);return true;}
 bool mode01EngineLoad(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=pct(d[0]);return true;}
 static float fuelTrim(uint8_t a) { return (static_cast<float>(a) - 128.0f) * (100.0f / 128.0f); }
 bool mode01ShortTermFuelTrimBank1(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=fuelTrim(d[0]);return true;}

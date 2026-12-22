@@ -71,6 +71,8 @@ The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTr
 
 ## Latest translation milestone
 
+Mode 01 PID `0x03` now has a typed reader for both fuel-system banks. `FuelSystemStatus` distinguishes open loop due to insufficient temperature, closed loop using oxygen-sensor feedback, open loop due to load/deceleration, and open loop due to a system fault. Native tests exercise the decoder, API path, and short-payload rejection. The status enum represents the two low-order status bits; other bits are not exposed by this API.
+
 Mode 01 translation now includes short-term and long-term fuel trim for banks 1 and 2 (PIDs `0x06`–`0x09`). Each one-byte value is decoded as `(A − 128) × 100 / 128` percent, yielding −100% at `0x00`, 0% at `0x80`, and approximately 99.22% at `0xFF`. Native tests cover these boundary values, missing input bytes, and PID metadata. These are software decoding tests; they do not imply physical CAN hardware is complete.
 
 ## ISO-TP transport
@@ -132,6 +134,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added Mode 01 PID `0x03` fuel-system status translation for banks 1 and 2, with typed status values and native tests for decoding and truncated payload rejection. This adds a diagnostic data translation path; it does not change the physical CAN interface requirements.
 
 - Added supported Mode 01 PID bitmap helpers.
 - Added and tested Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level, ambient temperature, engine run time, distance travelled with the MIL on, and distance since diagnostic trouble codes were cleared.

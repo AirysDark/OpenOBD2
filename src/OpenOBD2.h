@@ -2,6 +2,7 @@
 #define OPENOBD2_H
 #include <stdint.h>
 #include "Transport/IDiagnosticTransport.h"
+#include "Translation/Decoder.h"
 namespace openobd2 {
 enum class Status:uint8_t{Ok=0,TransportError,Timeout,BufferTooSmall,NegativeResponse,MalformedResponse,UnsupportedPid};
 class OpenOBD2 {
@@ -13,6 +14,7 @@ public:
  bool readSupportedPidBitmap(uint8_t basePid,uint8_t bitmap[4],uint32_t timeoutMs=1000);
  // Reports whether the ECU's Mode 01 support bitmap advertises PID 01..E0.
  bool isPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
+ bool readFuelSystemStatus(FuelSystemStatus& bank1,FuelSystemStatus& bank2,uint32_t timeoutMs=1000);
  bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
  bool readShortTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
  bool readLongTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);

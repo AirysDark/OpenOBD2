@@ -1,6 +1,7 @@
 #include "PIDDatabase.h"
 namespace openobd2 { namespace {
 const PIDDescriptor pids[] = {
+  {1,0x03,2,"Fuel system status","status"},
   {1,0x04,1,"Calculated engine load","%"},
   {1,0x05,1,"Engine coolant temperature","degC"},
   {1,0x06,1,"Short-term fuel trim bank 1","%"},
