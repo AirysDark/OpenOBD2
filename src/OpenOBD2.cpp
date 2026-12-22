@@ -86,5 +86,9 @@ bool OpenOBD2::readDistanceSinceCodesCleared(uint16_t& out, uint32_t timeoutMs) 
 bool OpenOBD2::readEvapSystemVaporPressure(float& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x32,d,2,timeoutMs)&&Decoder::mode01EvapSystemVaporPressure(d,2,out); }
 bool OpenOBD2::readAbsoluteLoad(float& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x43,d,2,timeoutMs)&&Decoder::mode01AbsoluteLoad(d,2,out); }
 bool OpenOBD2::readCommandedEquivalenceRatio(float& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x44,d,2,timeoutMs)&&Decoder::mode01CommandedEquivalenceRatio(d,2,out); }
+bool OpenOBD2::readRelativeThrottlePosition(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x45,d,1,timeoutMs)&&Decoder::mode01RelativeThrottlePosition(d,1,out); }
+bool OpenOBD2::readCommandedThrottleActuator(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x4C,d,1,timeoutMs)&&Decoder::mode01CommandedThrottleActuator(d,1,out); }
+bool OpenOBD2::readRunTimeWithMILOn(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x4D,d,2,timeoutMs)&&Decoder::mode01RunTimeWithMILOn(d,2,out); }
+bool OpenOBD2::readTimeSinceCodesCleared(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x4E,d,2,timeoutMs)&&Decoder::mode01TimeSinceCodesCleared(d,2,out); }
 
 } // namespace openobd2
