@@ -32,6 +32,30 @@ public:
                                      uint16_t rawCount, CanFrame& frame);
 };
 
+// Incremental parser that finds the exact standard-frame boundary from DLC,
+// de-stuffing state and the fixed CAN trailer. It does not perform sampling.
+class SoftwareCanStreamParser {
+public:
+  enum Result { Incomplete, FrameReady, Invalid };
+  SoftwareCanStreamParser();
+  void reset();
+  Result pushBit(uint8_t bit, CanFrame& frame);
+  bool active() const { return capturing_; }
+  uint16_t rawBitCount() const { return rawCount_; }
+private:
+  uint8_t rawBits_[128];
+  uint8_t fieldBits_[98];
+  uint16_t rawCount_;
+  uint16_t fieldCount_;
+  uint16_t targetCount_;
+  uint8_t previous_;
+  uint8_t run_;
+  uint8_t trailerCount_;
+  bool capturing_;
+  bool expectingStuff_;
+  bool inTrailer_;
+};
+
 // Fixed-capacity collector for a timing layer that already supplies one
 // sampled logic bit at a time. It detects SOF and buffers through EOF, but
 // deliberately does not implement GPIO timing or infer the EOF boundary.
