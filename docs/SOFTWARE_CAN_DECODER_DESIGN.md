@@ -44,6 +44,8 @@ The software receiver cannot make raw CAN-H/CAN-L voltages safe for MCU pins. CA
 Therefore, do **not** connect vehicle CAN-H or CAN-L directly to unprotected Arduino GPIO pins. A board-level input stage must make the signal electrically safe and provide a reliable dominant/recessive logic indication. This can be integrated on the OpenOBD2 PCB and need not be a plug-in adapter. If the requirement is literally no signal-conditioning circuitry at all, firmware alone cannot satisfy it on a stock UNO R3 / ATmega328P.
 
 ## Implemented software foundation
+A fixed-capacity `SoftwareCanFrameBuffer` now sits between a future timing/sampling layer and the frame decoder. It ignores recessive idle until SOF, buffers sampled bits without dynamic allocation, and calls the decoder when the caller signals frame completion. This explicit boundary is intentional: the current class does not infer EOF or implement timer/GPIO sampling.
+
 
 `src/Transport/SoftwareCanDecoder.h/.cpp` now contains portable, timing-independent primitives:
 
