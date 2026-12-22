@@ -1,30 +1,241 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><title>OpenOBD2 — MAX Firmware Flasher</title>
-<style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1120;color:#e5e7eb}body{margin:0;padding:24px 14px 48px}.wrap{max-width:720px;margin:auto}.panel{background:#111827;border:1px solid #334155;border-radius:16px;padding:20px;margin:16px 0}h1{font-size:1.65rem;margin:.2rem 0 .6rem}h2{font-size:1.1rem;margin-top:0}p,li{line-height:1.55;color:#cbd5e1}.muted{color:#94a3b8;font-size:.92rem}button,.button-link{border:0;border-radius:10px;padding:13px 16px;font-weight:700;font-size:1rem;background:#38bdf8;color:#082f49;width:100%;cursor:pointer;box-sizing:border-box}.button-link{display:block;text-align:center;text-decoration:none}button:disabled{opacity:.45;cursor:not-allowed}.warning{border-left:4px solid #f59e0b;padding-left:12px}progress{width:100%;height:16px;margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#030712;padding:12px;border-radius:10px;min-height:80px;color:#a7f3d0}a{color:#7dd3fc}.small{font-size:.85rem}
-</style></head><body><main class="wrap">
-<p class="muted">AIRYSDARK · OPENOBD2</p><h1>Keyestudio MAX firmware flasher</h1>
-<p>Build and flash the OpenOBD2 MCP2515 CAN example to the Keyestudio MAX board over USB.</p>
-<section class="panel"><h2>Before connecting</h2><ul><li>Use desktop Chrome or Microsoft Edge with Web Serial support.</li><li>Use a USB data cable. Install the CP210x Windows driver below if the serial port is missing.</li><li>Disconnect anything connected to D0/RX and D1/TX while flashing.</li><li>This uploads firmware only. It does not prove that the CAN module or vehicle connection is working.</li></ul>
-<p class="warning"><b>Important:</b> The current example targets the ATmega328P / Arduino Uno-compatible Keyestudio MAX (KS0500/KS0501). It assumes an MCP2515 module with a 16 MHz crystal and 500 kbit/s CAN. Never connect Arduino GPIO directly to OBD-II CAN-H/CAN-L; use an appropriate CAN transceiver and automotive protection.</p></section>
-<section class="panel"><h2>Windows USB driver</h2><p>Download the self-contained CP210x Windows driver installer, then run it manually in PowerShell and approve the Windows administrator prompt.</p><a class="button-link" href="https://raw.githubusercontent.com/AirysDark/OpenOBD2/main/Drivers/install-cp210x-driver.ps1" download>Download CP210x driver installer</a><p class="muted small">The original driver ZIP is also included in the repository's Drivers folder.</p></section>
-<section class="panel"><h2>Flash OpenOBD2</h2><p id="firmware-info">Loading firmware…</p><button id="choose-port" disabled>1. Choose USB serial port</button><p id="port-info" class="muted">No serial port selected.</p><button id="flash" disabled>2. Flash firmware</button><progress id="progress" max="100" value="0"></progress><p id="status" role="status">Preparing flasher…</p><pre id="log" aria-label="Flashing log"></pre></section>
-<section class="panel"><h2>Hardware assumptions</h2><ul><li>Keyestudio MAX KS0500/KS0501, ATmega328P / Uno-compatible profile.</li><li>MCP2515 CS: D10; Uno SPI: MOSI D11, MISO D12, SCK D13.</li><li>MCP2515 oscillator: 16 MHz; CAN bitrate: 500 kbit/s.</li><li>Install an automotive-protected CAN interface and verify all wiring before connecting to a vehicle.</li></ul><p><a href="https://github.com/AirysDark/OpenOBD2">OpenOBD2 source repository</a> · <a href="https://github.com/AirysDark/OpenOBD2/actions">Build history</a></p></section>
-</main><script type="module">
-const choose=document.querySelector('#choose-port'),flash=document.querySelector('#flash'),portInfo=document.querySelector('#port-info'),statusEl=document.querySelector('#status'),logEl=document.querySelector('#log'),progress=document.querySelector('#progress'),firmwareInfo=document.querySelector('#firmware-info');
-let hex='',moduleRef,transport,selected=false;
-function log(s){logEl.textContent+='\n'+s;logEl.scrollTop=logEl.scrollHeight}
-function status(s){statusEl.textContent=s;log(s)}
-try{
- const response=await fetch('./firmware.hex',{cache:'no-store'});
- if(!response.ok)throw new Error('Firmware HEX is not deployed yet. Run the GitHub Actions “Deploy OpenOBD2 flasher” workflow.');
- hex=await response.text();
- if(!hex.trim().startsWith(':')||!hex.includes(':00000001FF'))throw new Error('Downloaded firmware is not valid Intel HEX.');
- firmwareInfo.textContent='OpenOBD2 firmware ready · '+new Blob([hex]).size.toLocaleString()+' bytes of HEX text.';
- if(!('serial'in navigator))throw new Error('Web Serial is unavailable. Use desktop Chrome or Edge.');
- moduleRef=await import('https://esm.sh/webserial-flasher@1.0.1?bundle');
- choose.disabled=false;status('Ready. Connect the MAX board by USB and choose its serial port.');
-}catch(e){firmwareInfo.textContent=e.message;status('Flasher not ready: '+e.message)}
-choose.addEventListener('click',async()=>{try{transport=new moduleRef.WebSerialTransport();await transport.requestPort();selected=true;portInfo.textContent='Serial port selected.';flash.disabled=!hex;status('Port selected. Ready to flash.')}catch(e){selected=false;flash.disabled=true;status('Port selection failed: '+e.message)}});
-flash.addEventListener('click',async()=>{flash.disabled=true;progress.value=0;logEl.textContent='';try{if(!selected||!transport)throw new Error('Choose a serial port first.');const board=moduleRef.BOARDS['arduino-uno'];status('Opening serial connection…');await transport.open(board.baudRate);status('Synchronising with Uno bootloader…');const programmer=new moduleRef.STK500(transport,board);await programmer.bootload(hex,(message,percent)=>{if(Number.isFinite(percent))progress.value=percent;status(message+(Number.isFinite(percent)?' ('+Math.round(percent)+'%)':''))});progress.value=100;status('Flash completed. The board should restart automatically.')}catch(e){status('Flash failed: '+e.message);log('Check USB data cable, CP210x driver, serial port, and D0/D1 connections.')}finally{try{if(transport)await transport.close()}catch(_){}flash.disabled=!moduleRef||!hex||!selected}});
-</script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Mini Refrigerator — Firmware Flasher</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1120;color:#e5e7eb}
+    body{margin:0;padding:24px 14px 48px}.wrap{max-width:720px;margin:auto}
+    .panel{background:#111827;border:1px solid #334155;border-radius:16px;padding:20px;margin:16px 0}
+    h1{font-size:1.65rem;margin:.2rem 0 .6rem}h2{font-size:1.1rem;margin-top:0}
+    p,li{line-height:1.55;color:#cbd5e1}.muted{color:#94a3b8;font-size:.92rem}
+    button{border:0;border-radius:10px;padding:13px 16px;font-weight:700;font-size:1rem;background:#38bdf8;color:#082f49;width:100%;cursor:pointer}
+    button:disabled{opacity:.45;cursor:not-allowed}.warning{border-left:4px solid #f59e0b;padding-left:12px}
+    progress{width:100%;height:16px;margin:12px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#030712;padding:12px;border-radius:10px;min-height:80px;color:#a7f3d0}
+    a{color:#7dd3fc}.status{font-weight:700}.small{font-size:.85rem}
+    .button-link{display:block;text-align:center;box-sizing:border-box;border-radius:10px;padding:13px 16px;font-weight:700;font-size:1rem;background:#38bdf8;color:#082f49;text-decoration:none}
+    .tabs{display:flex;gap:8px;justify-content:flex-start;margin:18px 0 8px}
+    .tab-button{width:auto;min-width:145px;background:#1e293b;color:#cbd5e1;border:1px solid #475569;padding:11px 15px}
+    .tab-button[aria-selected="true"]{background:#38bdf8;color:#082f49;border-color:#38bdf8}
+    [hidden]{display:none!important}
+    @media(max-width:480px){.tab-button{min-width:0;flex:1}}
+  </style>
+</head>
+<body><main class="wrap">
+  <p class="muted">AIRYSDARK · MINI-REFRIGERATOR</p>
+  <h1>Firmware flasher</h1>
+  <nav class="tabs" role="tablist" aria-label="Flasher mode">
+    <button type="button" class="tab-button" id="normal-tab-button" role="tab" aria-selected="true" aria-controls="normal-tab">Normal flasher</button>
+    <button type="button" class="tab-button" id="test-tab-button" role="tab" aria-selected="false" aria-controls="test-tab">Test flasher</button>
+  </nav>
+  <div id="normal-tab" role="tabpanel" aria-labelledby="normal-tab-button">
+  <p>Flash the current Mini Refrigerator Controller firmware to the Keyestudio MAX KS0500 / KS0501 (ATmega328P, Arduino Uno-compatible) over USB.</p>
+  <section class="panel">
+    <h2>Before connecting</h2>
+    <ul>
+      <li>Use a current desktop <b>Chrome or Microsoft Edge</b> browser.</li>
+      <li>Use a USB-C <b>data</b> cable and connect the board directly to the computer.</li>
+      <li>Disconnect anything that could interfere with serial upload from pins D0/RX and D1/TX.</li>
+      <li>Power the fans and heater separately as designed. USB flashing is not a test of the power circuitry.</li>
+    </ul>
+    <p class="warning"><b>Important:</b> Flashing replaces the program currently on the board. This firmware assumes a 10 kΩ NTC at 25 °C and beta 3950; those sensor values are not yet verified. Check the wiring and MOSFET driver circuits before running the controller.</p>
+  </section>
+  <section class="panel">
+    <h2>Windows USB driver</h2>
+    <p>The CP210x Universal Windows Driver is embedded inside a single self-contained PowerShell installer. You do not need to download a separate ZIP, and the installer does not need an internet connection.</p>
+    <p><a class="button-link" href="./install-cp210x-driver.ps1" download="install-cp210x-driver.ps1">Download self-contained Windows driver installer</a></p>
+    <p class="muted small">After downloading, open Downloads, right-click the .ps1 file and choose <b>Run with PowerShell</b>. Approve the Windows administrator prompt. The script extracts its embedded driver package and asks Windows to install it. Browsers cannot install drivers silently, so you must run the script yourself.</p>
+    <p><a href="https://github.com/AirysDark/Mini-refrigerator-/tree/main/Drivers">View the original driver ZIP in the repository</a></p>
+  </section>
+  </div>
+  <div id="test-tab" role="tabpanel" aria-labelledby="test-tab-button" hidden>
+  <section class="panel">
+    <h2>LED test firmware</h2>
+    <p>Choose the fast or slow diagnostic sketch. Both check the SD card at startup for a structurally valid PUP1 <code>FIRMWARE.BIN</code> and blink the external LED on D6. Valid file: fast mode flashes rapidly 20 times then slowly forever; slow mode uses slow timing. Missing card/file or invalid PUP1 header/length/size: three short flashes followed by a long pause, repeated. The USB flasher still uses Intel HEX internally.</p>
+    <label for="prototype-select">Firmware</label>
+    <select id="prototype-select" style="display:block;width:100%;padding:12px;margin:10px 0 14px;border-radius:8px;background:#030712;color:#e5e7eb;border:1px solid #475569">
+      <option value="controller" hidden>Production refrigerator controller</option>
+      <option value="fast">Prototype — fast LED flash</option>
+      <option value="slow">Prototype — slow LED flash</option>
+    </select>
+    <p id="prototype-description" class="muted">Choose the firmware you want to flash.</p>
+    <p><a id="test-download" class="button-link" href="./prototype-fast.bin" download="FIRMWARE.BIN">Download opposite test image (.bin)</a></p>
+    <p class="muted small">The downloaded BIN is a PUP1-wrapped application image: a 12-byte header (<code>PUP1</code>, little-endian payload length, IEEE CRC-32) followed by application bytes. It is generated by <code>hex_to_bin.py</code>. Save it at the SD card root as <code>FIRMWARE.BIN</code>. The LED sketch checks the container structure only; the bootloader must check CRC-32 before erasing Flash. The bootloader library remains experimental and is not approved for controller use until its boot-section layout and hardware recovery have been validated.</p>
+  </section>
+  <section class="panel">
+    <h2>SD-card test instructions</h2>
+    <ol>
+      <li>Format a compatible microSD card as FAT16 or FAT32. A smaller card is generally easier for initial testing.</li>
+      <li>Copy the downloaded test BIN file to the card's root directory and name it exactly <code>FIRMWARE.BIN</code>.</li>
+      <li>Wire the SD module to the Uno: <b>CS D4, MOSI D11, MISO D12, SCK D13, GND to GND</b>. Connect VCC only to the voltage supported by your specific module. Bare SD cards require 3.3 V logic and suitable level shifting.</li>
+      <li>Connect the external LED to <b>D6</b> using a 330 Ω–1 kΩ series resistor. See the <a href="https://github.com/AirysDark/Mini-refrigerator-/blob/main/prototype/SdAvrBootloaderTest/LEDFlashTest/README.md">LED test wiring notes</a>.</li>
+      <li>With the board connected over USB, use the flasher below to upload the fast or slow test sketch. Then open Arduino Serial Monitor at <b>115200 baud</b> and reset the board. The LED diagnostic checks for <code>/FIRMWARE.BIN</code> and validates PUP1 magic, payload length, and exact file size. Valid structure selects the normal LED pattern; missing/invalid firmware selects the repeating three-flash error pattern. This sketch does not validate the payload CRC or program Flash; the bootloader must check CRC-32 before Flash erase.</li>
+    </ol>
+    <p class="warning"><b>Important:</b> the LED sketch remains an SD-card <em>reader diagnostic</em> and does not flash firmware. The consolidated <code>SdAvrBootloader</code> package contains the Arduino library plus the AVR-GCC bootloader port and image-conversion tools under <code>bootloader/avr_boot_port/</code>. Its source is in <a href="https://github.com/AirysDark/Mini-refrigerator-/tree/main/prototype/SdAvrBootloader"><code>prototype/SdAvrBootloader/</code></a> and includes a library manifest, public API, implementation, example, and native tests. The build workflow packages a ZIP from this source. It expects a PUP1-wrapped <code>FIRMWARE.BIN</code> image and has not been validated on physical hardware. To enter it, hold D3 to GND while resetting the MCU, then release D3 after the update check. Keep D10 disconnected from the turbo-fan MOSFET during bench testing. Do not rely on SD flashing yet; use USB for normal firmware updates.</p>
+  </section>
+  </div>
+  <section class="panel" id="flash-panel">
+    <h2 id="flash-heading">Flash normal firmware over USB</h2>
+    <p>Target: <b>Arduino Uno / ATmega328P · STK500v1 · 115200 baud</b></p>
+    <p id="firmware-info" class="muted">Loading firmware file…</p>
+    <button id="choose-port" disabled>Choose serial port</button>
+    <p id="port-info" class="muted">No serial device selected.</p>
+    <button id="flash" disabled style="margin-top:10px">Flash firmware</button>
+    <progress id="progress" max="100" value="0"></progress>
+    <p id="status" class="status" role="status">Loading flasher…</p>
+    <pre id="log" aria-live="polite">Ready.</pre>
+    <p class="muted small">The firmware file is fetched from this website and written directly to the selected USB serial device. No account is required. USB permission is granted by your browser.</p>
+  </section>
+  <section class="panel">
+    <h2>If it does not connect</h2>
+    <ul>
+      <li>Make sure the browser supports Web Serial (Chrome/Edge desktop; Firefox and Safari generally do not).</li>
+      <li>Try another USB-C cable that supports data.</li>
+      <li>Install the Silicon Labs CP210x USB-to-UART driver if the computer does not show a serial device.</li>
+      <li>Close Arduino IDE, Serial Monitor, and any other program using the port.</li>
+      <li>If flashing fails, unplug/reconnect the board and retry. Do not disconnect power while the flash is in progress.</li>
+    </ul>
+    <p><a href="https://github.com/AirysDark/Mini-refrigerator-">Repository and source code</a> · <a href="https://github.com/AirysDark/Mini-refrigerator-/actions">Build history</a></p>
+  </section>
+</main>
+<script type="module">
+const choosePortButton = document.querySelector('#choose-port');
+const flashButton = document.querySelector('#flash');
+const portInfo = document.querySelector('#port-info');
+const statusEl = document.querySelector('#status');
+const logEl = document.querySelector('#log');
+const progressEl = document.querySelector('#progress');
+const firmwareInfo = document.querySelector('#firmware-info');
+function log(message) { logEl.textContent += '\n' + message; logEl.scrollTop = logEl.scrollHeight; }
+function status(message) { statusEl.textContent = message; log(message); }
+let hex = '';
+let activeFirmware = 'controller';
+let flasherModule;
+let transport;
+let selectedPort = false;
+try {
+  await loadSelectedFirmware();
+  if (!('serial' in navigator)) {
+    status('This browser does not provide Web Serial. Use desktop Chrome or Edge.');
+  } else {
+    flasherModule = await import('https://esm.sh/webserial-flasher@1.0.1?bundle');
+    choosePortButton.disabled = false;
+    status('Ready. Connect the board by USB, then choose its serial port.');
+  }
+} catch (error) {
+  status('Cannot prepare flasher: ' + error.message);
+  firmwareInfo.textContent = error.message;
+}
+async function loadSelectedFirmware() {
+  const selector = document.querySelector('#prototype-select');
+  const builds = {
+    controller: { file: './firmware.hex', label: 'Production refrigerator controller', detail: 'Normal mini-refrigerator fan-controller firmware.' },
+    fast: { file: './prototype-fast.hex', label: 'Fast LED prototype', detail: 'LED pattern: 100 ms on, 100 ms off.' },
+    slow: { file: './prototype-slow.hex', label: 'Slow LED prototype', detail: 'LED pattern: 1 second on, 1 second off.' }
+  };
+  const build = builds[selector.value];
+  if (!build) throw new Error('Choose a firmware build first.');
+  activeFirmware = selector.value;
+  const download = document.querySelector('#test-download');
+  if (download && selector.value !== 'controller') {
+    // Offer the opposite speed as the download: fast selected -> download slow,
+    // slow selected -> download fast.
+    const opposite = selector.value === 'fast' ? builds.slow : builds.fast;
+    download.href = opposite.file.replace('.hex', '.bin');
+    download.download = 'FIRMWARE.BIN';
+    download.textContent = 'Download opposite test: ' + opposite.label + ' (.bin)';
+    download.setAttribute('aria-label', 'Download opposite test firmware: ' + opposite.label);
+  }
+  document.querySelector('#flash-heading').textContent = selector.value === 'controller' ? 'Flash normal firmware over USB' : 'Flash test firmware over USB';
+  flashButton.disabled = true;
+  firmwareInfo.textContent = 'Loading ' + build.label + '…';
+  document.querySelector('#prototype-description').textContent = build.detail;
+  const response = await fetch(build.file, { cache: 'no-store' });
+  if (!response.ok) throw new Error(build.label + ' is not deployed yet (HTTP ' + response.status + '). Run the matching GitHub Actions workflow.');
+  const nextHex = await response.text();
+  if (!nextHex.trim().startsWith(':') || !nextHex.includes(':00000001FF')) throw new Error(build.label + ' is not a valid Intel HEX image.');
+  hex = nextHex;
+  firmwareInfo.textContent = build.label + ' ready · ' + new Blob([hex]).size.toLocaleString() + ' bytes of HEX text';
+  flashButton.disabled = !selectedPort;
+}
+function setFlasherTab(mode) {
+  const isTest = mode === 'test';
+  document.querySelector('#normal-tab').hidden = isTest;
+  document.querySelector('#test-tab').hidden = !isTest;
+  document.querySelector('#normal-tab-button').setAttribute('aria-selected', String(!isTest));
+  document.querySelector('#test-tab-button').setAttribute('aria-selected', String(isTest));
+  const selector = document.querySelector('#prototype-select');
+  if (isTest && selector.value === 'controller') selector.value = 'fast';
+  if (!isTest) selector.value = 'controller';
+  loadSelectedFirmware().then(() => {
+    status(isTest ? 'Test flasher ready. Choose a test build, then flash over USB.' : 'Normal flasher ready. Production controller selected.');
+  }).catch(error => {
+    hex = '';
+    flashButton.disabled = true;
+    firmwareInfo.textContent = error.message;
+    status('Cannot load selected firmware: ' + error.message);
+  });
+}
+document.querySelector('#normal-tab-button').addEventListener('click', () => setFlasherTab('normal'));
+document.querySelector('#test-tab-button').addEventListener('click', () => setFlasherTab('test'));
+document.querySelector('#prototype-select').addEventListener('change', async () => {
+  try {
+    await loadSelectedFirmware();
+    status('Selected firmware is ready. Press “Flash firmware” when ready.');
+  } catch (error) {
+    hex = '';
+    flashButton.disabled = true;
+    firmwareInfo.textContent = error.message;
+    status('Cannot load selected firmware: ' + error.message);
+  }
+});
+choosePortButton.addEventListener('click', async () => {
+  try {
+    if (!flasherModule) throw new Error('Flasher library is not ready.');
+    transport = new flasherModule.WebSerialTransport();
+    if (typeof transport.requestPort !== 'function') {
+      throw new Error('The flasher library loaded without its serial-port picker. Reload the page; if this repeats, report the library API mismatch.');
+    }
+    await transport.requestPort();
+    selectedPort = true;
+    portInfo.textContent = 'Serial port selected. You can now flash the firmware.';
+    flashButton.disabled = !hex;
+    status('Serial port selected. Press “Flash firmware” when ready.');
+  } catch (error) {
+    selectedPort = false;
+    portInfo.textContent = 'No serial port selected.';
+    flashButton.disabled = true;
+    status('Port selection cancelled or failed: ' + (error && error.message ? error.message : String(error)));
+  }
+});
+flashButton.addEventListener('click', async () => {
+  flashButton.disabled = true;
+  progressEl.value = 0;
+  logEl.textContent = '';
+  try {
+    if (!transport || !selectedPort) throw new Error('Choose a serial port first.');
+    status('Preparing serial connection…');
+    const board = flasherModule.BOARDS['arduino-uno'];
+    status('Opening serial connection…');
+    await transport.open(board.baudRate);
+    status('Synchronising with the Uno bootloader…');
+    const programmer = new flasherModule.STK500(transport, board);
+    await programmer.bootload(hex, (message, percent) => {
+      progressEl.value = Number.isFinite(percent) ? percent : progressEl.value;
+      status(message + (Number.isFinite(percent) ? ' (' + Math.round(percent) + '%)' : ''));
+    });
+    progressEl.value = 100;
+    status('Flash completed successfully. The board should restart automatically.');
+  } catch (error) {
+    status('Flash failed: ' + (error && error.message ? error.message : String(error)));
+    log('Check USB data cable, CP210x driver, selected port, and that nothing is connected to D0/D1.');
+  } finally {
+    try { if (transport) await transport.close(); } catch (_) {}
+    flashButton.disabled = !flasherModule || !hex || !('serial' in navigator) || !selectedPort;
+    choosePortButton.disabled = !flasherModule || !hex || !('serial' in navigator);
+  }
+});
+</script>
+</body></html>
