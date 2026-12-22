@@ -46,9 +46,13 @@ public:
                 uint8_t& responseLength, uint32_t timeoutMs) override;
   bool setProtocol(uint8_t protocol) override;
   bool getProtocol(uint8_t& protocol) const override;
+  bool supportsResponseCanId() const override { return !config_.extendedId; }
+  bool getLastResponseCanId(uint32_t& canId) const override;
 private:
   ICanDriver& can_;
   IsoTpConfig config_;
+  uint32_t lastResponseCanId_;
+  bool hasLastResponseCanId_;
   bool sendFlowControl(uint32_t responseId);
   bool waitFrame(CanFrame& frame, uint32_t started, uint32_t timeoutMs);
   bool validResponseId(const CanFrame& frame) const;

@@ -80,11 +80,11 @@ The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The example po
 
 ## ELM-style command interpreter
 
-`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, Mode 01 requests, Mode 03, and Mode 04. Commands `ATH0/1` and `ATSP0` currently return `?`. `ATSP6`, `ATDP`, and `ATDPN` use the transport's optional protocol capability hooks; unsupported transports return `?` rather than claiming a protocol.
+`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, Mode 01 requests, Mode 03, and Mode 04. Commands `ATH0/1` control CAN response-header display when the transport exposes response IDs. `ATSP0` currently returns `?`. `ATSP6`, `ATDP`, and `ATDPN` use the transport's optional protocol capability hooks; unsupported transports return `?` rather than claiming a protocol.
 
 This is an independently written initial interpreter, not a complete ELM327 implementation and not copied PIC firmware. Important gaps:
 - Explicit protocol 6 selection (`ATSP6`) and reporting (`ATDP`, `ATDPN`) use optional transport capability hooks. The current ISO-TP transport identifies as protocol 6 (ISO 15765-4 CAN, 11-bit IDs, 500 kbit/s); the CAN driver itself must still be configured for 500 kbit/s. Automatic protocol detection (`ATSP0`) is not implemented.
-- Header commands return `?` because the current transport API does not return response CAN IDs; the interpreter no longer claims these options are enabled when they have no effect.
+- `ATH1` prefixes ECU responses with the three-digit 11-bit CAN ID (for example, `7E8 41 0C ...`); `ATH0` disables that prefix. Both commands return `?` when the transport does not expose a response ID. The ISO-TP transport clears the cached ID before each exchange and publishes it only after a complete response is received.
 - Only a subset of AT commands and diagnostic services is supported.
 
 Positive ECU responses are checked for the expected service and, for Mode 01, PID before display. Mode 04 can clear diagnostic information and reset readiness monitors; use it only when deliberately requested.
@@ -119,7 +119,8 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 
 - Added supported Mode 01 PID bitmap helpers.
 - Added and tested Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level, ambient temperature, engine run time, distance travelled with the MIL on, and distance since diagnostic trouble codes were cleared.
-- Tightened ELM-style interpreter honesty: protocol selection/query and response-header commands now return `?` rather than falsely claiming success before the transport supports those features; added regression assertions.
+- Added optional response-CAN-ID capability hooks and implemented `ATH0/ATH1` header display for ISO-TP responses, with regression tests for supported and unsupported transports.
+- Tightened ELM-style interpreter honesty: protocol selection/query and response-header commands return `?` when the transport cannot support them.
 - Expanded PID metadata and updated the README list to match the implemented reader set.
 - Added automated extended-PID tests to GitHub Actions.
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
@@ -135,5 +136,5 @@ Remaining work includes:
 2. Test the browser flasher on desktop Chrome/Edge with the board disconnected from the vehicle first.
 3. Validate CAN/ISO-TP and supported PIDs on a controlled bench setup, then carefully on a compatible vehicle.
 4. Implement and test separate CAN adapters for UNO R4 Minima and UNO R4 WiFi.
-5. Add an explicit transport configuration/capability interface before enabling ELM protocol selection and CAN response-header commands; continue expanding ISO-TP and interpreter tests.
+5. Expand transport configuration to control CAN bitrate and protocol selection in the hardware driver; `ATSP6` currently validates addressing mode but does not set bitrate. Continue expanding ISO-TP and interpreter tests.
 6. Add broader diagnostic-service coverage with explicit safety review. Mode 08 can control vehicle systems and must not be exposed casually; Mode 04 can erase diagnostic information and reset readiness monitors.

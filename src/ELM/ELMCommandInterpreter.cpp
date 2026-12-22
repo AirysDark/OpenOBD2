@@ -29,12 +29,13 @@ bool appendText(char* out, size_t cap, size_t& used, const char* text) {
 }
 
 ELMCommandInterpreter::ELMCommandInterpreter(IDiagnosticTransport& transport)
-  : transport_(transport), echo_(true), linefeeds_(true), spaces_(true) {}
+  : transport_(transport), echo_(true), linefeeds_(true), spaces_(true), headers_(false) {}
 
 void ELMCommandInterpreter::reset() {
   echo_ = true;
   linefeeds_ = true;
   spaces_ = true;
+  headers_ = false;
 }
 
 bool ELMCommandInterpreter::parseHexByte(const char* text, uint8_t& value) {
@@ -81,7 +82,7 @@ bool ELMCommandInterpreter::processLine(const char* line, char* output, size_t c
     if (!appendText(output, capacity, used, command) ||
         !appendText(output, capacity, used, linefeeds_ ? "\r\n" : "\r")) return false;
   }
-  char response[160];
+  char response[224];
   response[0] = '\0';
   if (command[0] == 'A' && command[1] == 'T') executeAT(command, response, sizeof(response));
   else executeOBD(command, response, sizeof(response));
@@ -169,6 +170,20 @@ bool ELMCommandInterpreter::executeOBD(const char* command, char* output, size_t
   }
 
   size_t used = 0;
+  if (headers_) {
+    uint32_t canId = 0;
+    if (!transport_.getLastResponseCanId(canId) || canId > 0x7FFU) {
+      copyText(output, capacity, "DATA ERROR");
+      return true;
+    }
+    static const char digits[] = "0123456789ABCDEF";
+    if (capacity < 5) { copyText(output, capacity, "BUFFER FULL"); return true; }
+    output[used++] = digits[(canId >> 8U) & 0x0FU];
+    output[used++] = digits[(canId >> 4U) & 0x0FU];
+    output[used++] = digits[canId & 0x0FU];
+    output[used++] = ' ';
+    output[used] = '\0';
+  }
   for (uint8_t i = 0; i < responseLength; ++i) {
     if (i && spaces_) {
       if (used + 1 >= capacity) { copyText(output, capacity, "BUFFER FULL"); return true; }

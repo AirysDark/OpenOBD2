@@ -7,7 +7,7 @@ const uint8_t kMaxPayload = 255;
 }
 
 IsoTpTransport::IsoTpTransport(ICanDriver& can, const IsoTpConfig& config)
-    : can_(can), config_(config) {}
+    : can_(can), config_(config), lastResponseCanId_(0), hasLastResponseCanId_(false) {}
 
 bool IsoTpTransport::setProtocol(uint8_t protocol) {
   // This transport implements only protocol 6 addressing. The CAN driver must
@@ -18,6 +18,12 @@ bool IsoTpTransport::setProtocol(uint8_t protocol) {
 bool IsoTpTransport::getProtocol(uint8_t& protocol) const {
   if (config_.extendedId) return false;
   protocol = 6;
+  return true;
+}
+
+bool IsoTpTransport::getLastResponseCanId(uint32_t& canId) const {
+  if (!hasLastResponseCanId_) return false;
+  canId = lastResponseCanId_;
   return true;
 }
 
@@ -62,6 +68,8 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
                               uint8_t* response, uint8_t responseCapacity,
                               uint8_t& responseLength, uint32_t timeoutMs) {
   responseLength = 0;
+  hasLastResponseCanId_ = false;
+  lastResponseCanId_ = 0;
   if (!request || requestLength == 0 || !response || responseCapacity == 0 ||
       requestLength > kMaxPayload || timeoutMs == 0 || config_.extendedId) {
     return false;
@@ -139,6 +147,8 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
       if (length == 0 || length > 7 || length > responseCapacity) return false;
       for (uint8_t i = 0; i < length; ++i) response[i] = frame.data[i + 1];
       responseLength = length;
+      lastResponseCanId_ = frame.id;
+      hasLastResponseCanId_ = true;
       return true;
     }
     if (pciType != 1) continue;
@@ -164,6 +174,8 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
         response[copied++] = frame.data[i];
     }
     responseLength = static_cast<uint8_t>(totalLength);
+    lastResponseCanId_ = responseId;
+    hasLastResponseCanId_ = true;
     return true;
   }
   return false;

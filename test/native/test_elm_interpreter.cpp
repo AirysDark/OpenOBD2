@@ -9,9 +9,17 @@ public:
   bool wrongPid = false;
   uint8_t selectedProtocol = 6;
   bool protocolSupported = true;
+  bool canIdSupported = true;
+  uint32_t responseCanId = 0x7E8;
   bool setProtocol(uint8_t protocol) override {
     if (!protocolSupported || protocol != 6) return false;
     selectedProtocol = protocol;
+    return true;
+  }
+  bool supportsResponseCanId() const override { return canIdSupported; }
+  bool getLastResponseCanId(uint32_t& canId) const override {
+    if (!canIdSupported) return false;
+    canId = responseCanId;
     return true;
   }
   bool getProtocol(uint8_t& protocol) const override {
@@ -66,7 +74,17 @@ int main() {
   assert(std::strstr(out, "?") != nullptr);
   transport.protocolSupported = true;
   assert(elm.processLine("ATH1", out, sizeof(out)));
+  assert(std::strstr(out, "OK") != nullptr);
+  assert(elm.processLine("010C", out, sizeof(out)));
+  assert(std::strstr(out, "7E8 41 0C 1A F8") != nullptr);
+  assert(elm.processLine("ATH0", out, sizeof(out)));
+  assert(std::strstr(out, "OK") != nullptr);
+  assert(elm.processLine("010C", out, sizeof(out)));
+  assert(std::strstr(out, "7E8") == nullptr);
+  transport.canIdSupported = false;
+  assert(elm.processLine("ATH1", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
+  transport.canIdSupported = true;
   assert(elm.processLine("03", out, sizeof(out)));
   assert(std::strstr(out, "43") != nullptr);
   assert(elm.processLine("ATZ", out, sizeof(out)));

@@ -21,6 +21,7 @@ private:
   bool echo_;
   bool linefeeds_;
   bool spaces_;
+  bool headers_;
 
   bool executeAT(const char* command, char* output, size_t capacity);
   bool executeOBD(const char* command, char* output, size_t capacity);
