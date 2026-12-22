@@ -17,6 +17,9 @@ public:
  bool readCoolantTemperature(int16_t&,uint32_t timeoutMs=1000); bool readEngineLoad(float&,uint32_t timeoutMs=1000);
  bool readFuelPressure(uint16_t&,uint32_t timeoutMs=1000); bool readIntakePressure(uint8_t&,uint32_t timeoutMs=1000); bool readTimingAdvance(float&,uint32_t timeoutMs=1000); bool readIntakeTemperature(int16_t&,uint32_t timeoutMs=1000);
  bool readMassAirFlow(float&,uint32_t timeoutMs=1000); bool readThrottlePosition(float&,uint32_t timeoutMs=1000); bool readFuelTankLevel(float&,uint32_t timeoutMs=1000); bool readControlModuleVoltage(float&,uint32_t timeoutMs=1000); bool readAmbientTemperature(int16_t&,uint32_t timeoutMs=1000);
+ bool readRunTimeSinceEngineStart(uint16_t& seconds,uint32_t timeoutMs=1000);
+ bool readDistanceWithMILOn(uint16_t& kilometres,uint32_t timeoutMs=1000);
+ bool readDistanceSinceCodesCleared(uint16_t& kilometres,uint32_t timeoutMs=1000);
 private:
  IDiagnosticTransport& transport_;
  bool readMode01(uint8_t pid,uint8_t* data,uint8_t requiredBytes,uint32_t timeoutMs);
