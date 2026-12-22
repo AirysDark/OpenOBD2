@@ -225,5 +225,28 @@ int main() {
   assert(frame.id == 0x7E8 && frame.length == 2);
   assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
 
+  // Incremental parser locates the frame boundary from DLC and stuffing.
+  openobd2::SoftwareCanStreamParser stream;
+  openobd2::SoftwareCanStreamParser::Result streamResult =
+      openobd2::SoftwareCanStreamParser::Incomplete;
+  for (uint8_t i = 0; i < 9; ++i)
+    streamResult = stream.pushBit(1, frame);
+  for (uint16_t i = 0; i < replayRawCount; ++i) {
+    streamResult = stream.pushBit(raw[i], frame);
+    if (i + 1U < replayRawCount)
+      assert(streamResult == openobd2::SoftwareCanStreamParser::Incomplete);
+  }
+  assert(streamResult == openobd2::SoftwareCanStreamParser::FrameReady);
+  assert(!stream.active());
+  assert(frame.id == 0x7E8 && frame.length == 2);
+  assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
+
+  openobd2::SoftwareCanStreamParser badStream;
+  assert(badStream.pushBit(0, frame) ==
+         openobd2::SoftwareCanStreamParser::Incomplete);
+  assert(badStream.pushBit(2, frame) ==
+         openobd2::SoftwareCanStreamParser::Invalid);
+  assert(!badStream.active());
+
   std::cout << "OpenOBD2 software CAN decoder tests passed\n";
 }
