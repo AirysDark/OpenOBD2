@@ -70,8 +70,9 @@ int main() {
   assert(openobd2::findPID(1, 0x4D)); assert(openobd2::findPID(1, 0x4E));
   float throttlePercent = 0.0f;
   const uint8_t throttleHalf[] = {0x80};
+  const uint8_t throttleFull[] = {0xFF};
   assert(openobd2::Decoder::mode01RelativeThrottlePosition(throttleHalf, 1, throttlePercent) && std::fabs(throttlePercent - (128.0f * 100.0f / 255.0f)) < 0.001f);
-  assert(openobd2::Decoder::mode01CommandedThrottleActuator(load100, 1, throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
+  assert(openobd2::Decoder::mode01CommandedThrottleActuator(throttleFull, 1, throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
   assert(!openobd2::Decoder::mode01RelativeThrottlePosition(throttleHalf, 0, throttlePercent));
   uint16_t milMinutes = 0;
   const uint8_t milTimeBytes[] = {0x01, 0x2C};
