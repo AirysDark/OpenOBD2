@@ -48,11 +48,14 @@ Public reader methods and decoders currently cover:
 | `0x0F` | Intake air temperature | °C |
 | `0x10` | Mass air flow | g/s |
 | `0x11` | Throttle position | % |
+| `0x1F` | Run time since engine start | seconds |
+| `0x21` | Distance travelled with MIL on | km |
 | `0x2F` | Fuel tank level input | % |
+| `0x31` | Distance since diagnostic trouble codes cleared | km |
 | `0x42` | Control module voltage | V |
 | `0x46` | Ambient air temperature | °C |
 
-The API also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
+The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
 
 ## ISO-TP transport
 
@@ -115,7 +118,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 ## Recent development log
 
 - Added supported Mode 01 PID bitmap helpers.
-- Added and tested additional Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level and ambient temperature.
+- Added and tested Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level, ambient temperature, engine run time, distance travelled with the MIL on, and distance since diagnostic trouble codes were cleared.
 - Expanded PID metadata and updated the README list to match the implemented reader set.
 - Added automated extended-PID tests to GitHub Actions.
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
