@@ -74,9 +74,10 @@ int main() {
   assert(openobd2::Decoder::mode01CommandedThrottleActuator(load100, 1, throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
   assert(!openobd2::Decoder::mode01RelativeThrottlePosition(throttleHalf, 0, throttlePercent));
   uint16_t milMinutes = 0;
-  assert(openobd2::Decoder::mode01RunTimeWithMILOn(wordData, 2, milMinutes) && milMinutes == 300);
-  assert(openobd2::Decoder::mode01TimeSinceCodesCleared(wordData, 2, milMinutes) && milMinutes == 300);
-  assert(!openobd2::Decoder::mode01TimeSinceCodesCleared(wordData, 1, milMinutes));
+  const uint8_t milTimeBytes[] = {0x01, 0x2C};
+  assert(openobd2::Decoder::mode01RunTimeWithMILOn(milTimeBytes, 2, milMinutes) && milMinutes == 300);
+  assert(openobd2::Decoder::mode01TimeSinceCodesCleared(milTimeBytes, 2, milMinutes) && milMinutes == 300);
+  assert(!openobd2::Decoder::mode01TimeSinceCodesCleared(milTimeBytes, 1, milMinutes));
   const uint8_t load100[] = {0x00, 0xFF}; float translated = 0.0f;
   assert(openobd2::Decoder::mode01AbsoluteLoad(load100, 2, translated) && std::fabs(translated - 100.0f) < 0.001f);
   assert(!openobd2::Decoder::mode01AbsoluteLoad(load100, 1, translated));
