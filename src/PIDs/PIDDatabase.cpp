@@ -3,6 +3,10 @@ namespace openobd2 { namespace {
 const PIDDescriptor pids[] = {
   {1,0x04,1,"Calculated engine load","%"},
   {1,0x05,1,"Engine coolant temperature","degC"},
+  {1,0x06,1,"Short-term fuel trim bank 1","%"},
+  {1,0x07,1,"Long-term fuel trim bank 1","%"},
+  {1,0x08,1,"Short-term fuel trim bank 2","%"},
+  {1,0x09,1,"Long-term fuel trim bank 2","%"},
   {1,0x0A,1,"Fuel pressure","kPa"},
   {1,0x0B,1,"Intake manifold absolute pressure","kPa"},
   {1,0x0C,2,"Engine speed","rpm"},

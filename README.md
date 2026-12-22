@@ -38,6 +38,10 @@ Public reader methods and decoders currently cover:
 
 | PID | Parameter | Conversion / unit |
 |---|---|---|
+| `0x06` | Short-term fuel trim, bank 1 | % (A − 128) × 100 / 128 |
+| `0x07` | Long-term fuel trim, bank 1 | % (A − 128) × 100 / 128 |
+| `0x08` | Short-term fuel trim, bank 2 | % (A − 128) × 100 / 128 |
+| `0x09` | Long-term fuel trim, bank 2 | % (A − 128) × 100 / 128 |
 | `0x04` | Calculated engine load | % |
 | `0x05` | Engine coolant temperature | °C |
 | `0x0A` | Fuel pressure | kPa |
@@ -56,6 +60,10 @@ Public reader methods and decoders currently cover:
 | `0x46` | Ambient air temperature | °C |
 
 The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
+
+## Latest translation milestone
+
+Mode 01 translation now includes short-term and long-term fuel trim for banks 1 and 2 (PIDs `0x06`–`0x09`). Each one-byte value is decoded as `(A − 128) × 100 / 128` percent, yielding −100% at `0x00`, 0% at `0x80`, and approximately 99.22% at `0xFF`. Native tests cover these boundary values, missing input bytes, and PID metadata. These are software decoding tests; they do not imply physical CAN hardware is complete.
 
 ## ISO-TP transport
 

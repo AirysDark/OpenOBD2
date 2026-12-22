@@ -3,6 +3,10 @@
 #include <stdint.h>
 namespace openobd2 { namespace Decoder {
 bool mode01EngineLoad(const uint8_t*, uint8_t, float&);
+bool mode01ShortTermFuelTrimBank1(const uint8_t*, uint8_t, float&);
+bool mode01LongTermFuelTrimBank1(const uint8_t*, uint8_t, float&);
+bool mode01ShortTermFuelTrimBank2(const uint8_t*, uint8_t, float&);
+bool mode01LongTermFuelTrimBank2(const uint8_t*, uint8_t, float&);
 bool mode01CoolantTemperature(const uint8_t*, uint8_t, int16_t&);
 bool mode01FuelPressure(const uint8_t*, uint8_t, uint16_t&);
 bool mode01IntakePressure(const uint8_t*, uint8_t, uint8_t&);
