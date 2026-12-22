@@ -78,6 +78,9 @@ int main() {
   assert(std::strstr(out, "OK") != nullptr);
   assert(elm.processLine("010C", out, sizeof(out)));
   assert(std::strstr(out, "7E8 41 0C 1A F8") != nullptr);
+  assert(elm.processLine("ATS0", out, sizeof(out)));
+  assert(elm.processLine("010C", out, sizeof(out)));
+  assert(std::strstr(out, "7E8410C1AF8") != nullptr);
   assert(elm.processLine("ATH0", out, sizeof(out)));
   assert(std::strstr(out, "OK") != nullptr);
   assert(elm.processLine("010C", out, sizeof(out)));

@@ -84,7 +84,7 @@ The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The example po
 
 This is an independently written initial interpreter, not a complete ELM327 implementation and not copied PIC firmware. Important gaps:
 - Explicit protocol 6 selection (`ATSP6`) and reporting (`ATDP`, `ATDPN`) use optional transport capability hooks. The current ISO-TP transport identifies as protocol 6 (ISO 15765-4 CAN, 11-bit IDs, 500 kbit/s); the CAN driver itself must still be configured for 500 kbit/s. Automatic protocol detection (`ATSP0`) is not implemented.
-- `ATH1` prefixes ECU responses with the three-digit 11-bit CAN ID (for example, `7E8 41 0C ...`); `ATH0` disables that prefix. Both commands return `?` when the transport does not expose a response ID. The ISO-TP transport clears the cached ID before each exchange and publishes it only after a complete response is received.
+- `ATH1` prefixes ECU responses with the three-digit 11-bit CAN ID (for example, `7E8 41 0C ...`); `ATH0` disables that prefix. Header spacing follows `ATS0/ATS1`. Both commands return `?` when the transport does not expose a response ID. The ISO-TP transport clears the cached ID before each exchange and publishes it only after a complete response is received.
 - Only a subset of AT commands and diagnostic services is supported.
 
 Positive ECU responses are checked for the expected service and, for Mode 01, PID before display. Mode 04 can clear diagnostic information and reset readiness monitors; use it only when deliberately requested.

@@ -180,11 +180,12 @@ bool ELMCommandInterpreter::executeOBD(const char* command, char* output, size_t
       return true;
     }
     static const char digits[] = "0123456789ABCDEF";
-    if (capacity < 5) { copyText(output, capacity, "BUFFER FULL"); return true; }
+    const size_t headerLength = spaces_ ? 5U : 4U;
+    if (capacity < headerLength) { copyText(output, capacity, "BUFFER FULL"); return true; }
     output[used++] = digits[(canId >> 8U) & 0x0FU];
     output[used++] = digits[(canId >> 4U) & 0x0FU];
     output[used++] = digits[canId & 0x0FU];
-    output[used++] = ' ';
+    if (spaces_) output[used++] = ' ';
     output[used] = '\0';
   }
   for (uint8_t i = 0; i < responseLength; ++i) {
