@@ -1,0 +1,54 @@
+name: Build OpenOBD2 Keyestudio MAX firmware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "examples/KeyestudioMaxMcp2515/**"
+      - "library.properties"
+      - ".github/workflows/build-max-firmware.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "examples/KeyestudioMaxMcp2515/**"
+      - "library.properties"
+      - ".github/workflows/build-max-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install AVR core and MCP_CAN_lib
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+          arduino-cli lib install MCP_CAN_lib
+      - name: Install OpenOBD2 library
+        run: |
+          mkdir -p "$HOME/Arduino/libraries/OpenOBD2"
+          cp library.properties "$HOME/Arduino/libraries/OpenOBD2/"
+          cp -R src "$HOME/Arduino/libraries/OpenOBD2/"
+      - name: Compile for Keyestudio MAX (ATmega328P / Uno)
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          arduino-cli compile --fqbn arduino:avr:uno --warnings all --libraries "$HOME/Arduino/libraries" --output-dir build examples/KeyestudioMaxMcp2515
+          HEX_FILE="$(find build -maxdepth 1 -type f -name '*.hex' ! -name '*.with_bootloader.hex' -print -quit)"
+          test -n "$HEX_FILE"
+          cp "$HEX_FILE" build/OpenOBD2-Keyestudio-MAX.hex
+          test -s build/OpenOBD2-Keyestudio-MAX.hex
+      - name: Upload flashable firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenOBD2-Keyestudio-MAX-ATmega328P
+          path: build/OpenOBD2-Keyestudio-MAX.hex
+          if-no-files-found: error
+          retention-days: 30
