@@ -29,3 +29,8 @@ jobs:
         run: g++ -std=c++11 -Wall -Wextra -Werror -Itest/stubs -Isrc src/Transport/Mcp2515CanDriver.cpp test/native/test_mcp2515_driver.cpp -o mcp2515_driver_tests
       - name: Run MCP2515 driver adapter tests
         run: ./mcp2515_driver_tests
+
+      - name: Compile MCP2515 SPI primitive tests
+        run: g++ -std=c++11 -Wall -Wextra -Werror -Itest/stubs -Isrc src/Transport/Mcp2515Spi.cpp test/native/test_mcp2515_spi.cpp -o mcp2515_spi_tests
+      - name: Run MCP2515 SPI primitive tests
+        run: ./mcp2515_spi_tests

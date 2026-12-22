@@ -22,8 +22,8 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- The latest native test run passed: [native tests](https://github.com/AirysDark/OpenOBD2/actions/runs/51056344122). These results verify tests/compilation only, not the direct-connect hardware design.
-- The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51056005211).
+- Latest native tests passed on commit `c9032d4`: [native test run](https://github.com/AirysDark/OpenOBD2/actions/runs/51062277853). This run verifies host-side tests only, not the direct-connect hardware design.
+- The Keyestudio MAX firmware compile passed on the preceding firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51061986896). The current milestone adds a separate low-level SPI primitive and host tests; it does not replace the production driver yet.
 - GitHub Pages is configured to deploy through **GitHub Actions**, not directly from `main` → `/docs`. The deployment workflow is kept separate from native tests and firmware compilation.
 
 ## Architecture
@@ -35,6 +35,8 @@ The `ICanDriver` interface is the hardware boundary. The target is a direct vehi
 ## Direct-connect CAN hardware design
 
 The firmware layers are being prepared for a **single integrated OpenOBD2 board**, rather than requiring the user to plug in a separate CAN-adapter module. The Uno R3 / Keyestudio MAX still needs a CAN controller IC: its ATmega328P has no CAN peripheral, and a transceiver alone is not a controller. The existing `Mcp2515CanDriver` is the current software bridge to an MCP2515 controller; the controller and transceiver can be placed on the OpenOBD2 PCB instead of a removable module.
+
+A new `Mcp2515Spi` primitive now implements the MCP2515 reset, register read/write, bit-modify, and status-read SPI command sequences without `MCP_CAN_lib`. Native mock-SPI tests validate command bytes and chip-select framing. This is a tested low-level building block only; it is **not yet a complete replacement CAN driver** and does not configure bit timing, RX/TX buffers, or error recovery. The current production example still depends on `MCP_CAN_lib`.
 
 The current driver depends on the third-party `MCP_CAN_lib` Arduino library. Initialization now clears the driver's active flag before each startup attempt, and native mock tests verify that a failed reinitialization prevents subsequent sends until startup succeeds again. That dependency is a firmware software dependency, not proof that a separate physical adapter is required. A future standalone register-level driver can remove the library dependency after its SPI register access and timing are validated.
 
@@ -148,6 +150,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added a standalone MCP2515 SPI register-access primitive (reset, register read/write, bit modify, and status read) with host-side mock-SPI tests. This is groundwork for removing the `MCP_CAN_lib` dependency; complete controller configuration and frame I/O remain outstanding.
 - Added Mode 01 PID `0x1B` oxygen sensor 8 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
