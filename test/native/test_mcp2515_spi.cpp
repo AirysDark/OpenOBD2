@@ -28,7 +28,7 @@ void digitalWrite(uint8_t pin, uint8_t level) {
 }
 void SPIClass::begin() { ++testSpiBeginCount; }
 uint8_t SPIClass::transfer(uint8_t value) {
-  if (testSpiTxLength < sizeof(testSpiTx)) testSpiTx[testSpiTxLength++] = value;
+  if (testSpiTxLength < static_cast<uint8_t>(sizeof(testSpiTx))) testSpiTx[testSpiTxLength++] = value;
   if (testSpiRxIndex < testSpiRxLength) return testSpiRx[testSpiRxIndex++];
   return 0;
 }
