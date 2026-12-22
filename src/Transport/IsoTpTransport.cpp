@@ -52,6 +52,26 @@ bool IsoTpTransport::sendFlowControl(uint32_t responseId) {
   return isValidClassicCanFrame(frame) && !frame.remote && can_.send(frame);
 }
 
+bool IsoTpTransport::waitForFlowControl(CanFrame& frame, uint32_t started,
+                                         uint32_t timeoutMs) {
+  // ISO-TP permits a receiver to ask the sender to wait. Bound WAIT frames so
+  // a misbehaving ECU cannot keep a transaction alive indefinitely.
+  uint8_t waitCount = 0;
+  while (waitFrame(frame, started, timeoutMs)) {
+    if (!isValidClassicCanFrame(frame) || frame.extended || frame.remote ||
+        frame.length != kFrameSize || frame.id < config_.responseIdMin ||
+        frame.id > config_.responseIdMax || (frame.data[0] >> 4U) != 3U) {
+      continue;
+    }
+    const uint8_t flowStatus = frame.data[0] & 0x0FU;
+    if (flowStatus == 0) return true;  // Continue To Send.
+    if (flowStatus == 1 && ++waitCount <= 3) continue;  // WAIT.
+    // Overflow (2), reserved statuses, or excessive WAIT frames abort safely.
+    return false;
+  }
+  return false;
+}
+
 bool IsoTpTransport::applySeparationTime(uint8_t encodedStmin) {
   if (encodedStmin <= 0x7FU) {
     if (encodedStmin != 0) can_.delayMs(encodedStmin);
@@ -96,15 +116,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
 
     const uint32_t txStarted = can_.millis();
     CanFrame fc = {};
-    bool gotFc = false;
-    while (!gotFc) {
-      if (!waitFrame(fc, txStarted, timeoutMs)) return false;
-      if (!isValidClassicCanFrame(fc) || fc.extended || fc.remote ||
-          fc.length != kFrameSize || fc.id < config_.responseIdMin ||
-          fc.id > config_.responseIdMax || (fc.data[0] >> 4U) != 3U) continue;
-      gotFc = true;
-    }
-    if ((fc.data[0] & 0x0FU) != 0) return false;
+    if (!waitForFlowControl(fc, txStarted, timeoutMs)) return false;
     uint8_t blockSize = fc.data[1];
     uint8_t sentInBlock = 0;
     uint8_t seq = 1;
@@ -126,15 +138,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
       ++sentInBlock;
       if (blockSize != 0 && sentInBlock >= blockSize && offset < requestLength) {
         const uint32_t fcStarted = can_.millis();
-        gotFc = false;
-        while (!gotFc) {
-          if (!waitFrame(fc, fcStarted, timeoutMs)) return false;
-          if (!isValidClassicCanFrame(fc) || fc.extended || fc.remote ||
-              fc.length != kFrameSize || fc.id < config_.responseIdMin ||
-              fc.id > config_.responseIdMax || (fc.data[0] >> 4U) != 3U) continue;
-          gotFc = true;
-        }
-        if ((fc.data[0] & 0x0FU) != 0) return false;
+        if (!waitForFlowControl(fc, fcStarted, timeoutMs)) return false;
         blockSize = fc.data[1];
         sentInBlock = 0;
       }
@@ -159,14 +163,13 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
 
     const uint16_t totalLength = static_cast<uint16_t>(
         ((frame.data[0] & 0x0FU) << 8U) | frame.data[1]);
-    if (totalLength == 0 || totalLength > responseCapacity ||
+    if (totalLength <= 7 || totalLength > responseCapacity ||
         totalLength > kMaxPayload) return false;
     const uint32_t responseId = frame.id;
+    if (!sendFlowControl(responseId)) return false;
     uint16_t copied = 0;
     for (uint8_t i = 2; i < 8 && copied < totalLength; ++i)
       response[copied++] = frame.data[i];
-    if (!sendFlowControl(frame.id)) return false;
-
     uint8_t expectedSeq = 1;
     while (copied < totalLength) {
       if (!waitFrame(frame, started, timeoutMs)) return false;

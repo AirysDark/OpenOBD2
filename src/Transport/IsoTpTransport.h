@@ -62,6 +62,7 @@ private:
   uint32_t lastResponseCanId_;
   bool hasLastResponseCanId_;
   bool sendFlowControl(uint32_t responseId);
+  bool waitForFlowControl(CanFrame& frame, uint32_t started, uint32_t timeoutMs);
   bool waitFrame(CanFrame& frame, uint32_t started, uint32_t timeoutMs);
   bool validResponseId(const CanFrame& frame) const;
   bool applySeparationTime(uint8_t encodedStmin);

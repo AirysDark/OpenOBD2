@@ -22,8 +22,8 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- The latest native test run passed: [native tests](https://github.com/AirysDark/OpenOBD2/actions/runs/51054389954). The Keyestudio MAX prototype compile also passed: [firmware build](https://github.com/AirysDark/OpenOBD2/actions/runs/51054390201). These results verify tests/compilation only, not the direct-connect hardware design.
-- The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51053637577).
+- The latest native test run passed: [native tests](https://github.com/AirysDark/OpenOBD2/actions/runs/51056344122). These results verify tests/compilation only, not the direct-connect hardware design.
+- The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51056005211).
 - GitHub Pages is configured to deploy through **GitHub Actions**, not directly from `main` → `/docs`. The deployment workflow is kept separate from native tests and firmware compilation.
 
 ## Architecture
@@ -59,7 +59,7 @@ The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn(
 
 ## ISO-TP transport
 
-The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. `isValidClassicCanFrame()` checks decoded frame identifier width and data length. ISO-TP transmit paths validate outbound frames, and flow-control handling rejects malformed, remote, extended-ID, or truncated control frames. These are software-layer checks; they are not a physical-layer CAN controller or bit-banging implementation. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
+The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. `isValidClassicCanFrame()` checks decoded frame identifier width and data length. ISO-TP transmit paths validate outbound frames, and flow-control handling rejects malformed, remote, extended-ID, or truncated control frames. These are software-layer checks; they are not a physical-layer CAN controller or bit-banging implementation. During multi-frame request transmission, flow-control status CTS is accepted, up to three WAIT frames are tolerated before CTS, and overflow/reserved statuses or excessive WAIT frames abort the transaction; native regression coverage exercises WAIT followed by CTS. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
 
 Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
 
@@ -103,7 +103,7 @@ g++ -std=c++11 -Wall -Wextra -Werror -Isrc \
 ./openobd2_tests
 ```
 
-GitHub Actions additionally builds and runs dedicated ISO-TP, extended PID, ELM interpreter, and MCP2515 adapter tests. See the [native test workflow](.github/workflows/native-tests.yml) and [latest test run](https://github.com/AirysDark/OpenOBD2/actions/runs/51050812371).
+GitHub Actions additionally builds and runs dedicated ISO-TP, extended PID, ELM interpreter, and MCP2515 adapter tests. See the [native test workflow](.github/workflows/native-tests.yml) and [latest test run](https://github.com/AirysDark/OpenOBD2/actions/runs/51056344122).
 
 ## GitHub Pages firmware flasher
 
@@ -129,6 +129,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 - Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and preserve the GitHub Actions-based Pages deployment.
 - Hardened ISO-TP transmit/flow-control frame validation and added regression tests proving that remote, extended-ID, and truncated flow-control frames are rejected.
 - Added receive-path regression coverage confirming that remote, extended-ID, and out-of-range response frames are ignored before a valid standard-ID OBD response is accepted.
+- Improved ISO-TP multi-frame request handling to honour bounded FlowStatus=WAIT frames before Continue-To-Send, while rejecting overflow/reserved statuses and preventing unbounded waits. Added a native regression test for WAIT followed by CTS.
 
 ## Safety and outstanding work
 
@@ -142,7 +143,6 @@ Remaining work includes:
 5. Expand transport configuration to control CAN bitrate and protocol selection in the hardware driver; `ATSP6` currently validates addressing mode but does not set bitrate. Continue expanding ISO-TP and interpreter tests.
 6. Add broader diagnostic-service coverage with explicit safety review. Mode 08 can control vehicle systems and must not be exposed casually; Mode 04 can erase diagnostic information and reset readiness monitors.
 
-
 ## Direct-connect CAN development note
 
-This development step hardens ISO-TP transmit and flow-control validation, and tests rejection of malformed incoming response frames. It is software-side protocol hardening, not a claim that GPIO bit-banging or physical CAN is implemented. The direct-connect target remains Uno R3 and Keyestudio MAX only. No ELM327 or separate MCP2515 module is the end goal; the next hardware-dependent milestone is a controller/transceiver design that can be integrated into the project's own circuit and driven by a dedicated `ICanDriver`.
+This development step adds bounded ISO-TP FlowStatus=WAIT handling before Continue-To-Send and tests the WAIT→CTS sequence, alongside earlier transmit/flow-control validation and malformed response-frame rejection. The direct-connect target remains Uno R3 and Keyestudio MAX only. No ELM327 or separate MCP2515 module is the end goal; the next hardware-dependent milestone is a controller/transceiver design that can be integrated into the project's own circuit and driven by a dedicated `ICanDriver`.

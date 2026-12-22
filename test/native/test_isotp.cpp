@@ -14,6 +14,7 @@ public:
   bool flowControlExtended = false;
   uint8_t flowControlLength = 8;
   bool injectMalformedResponses = false;
+  bool injectFlowControlWait = false;
   uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
@@ -46,8 +47,11 @@ public:
       enqueue(0x7E8, response, sizeof(response));
     } else if (pciType == 1) {
       const uint8_t unrelatedFc[] = {0x30, 0, 0};
+      const uint8_t waitFc[] = {0x31, 0, 0};
       const uint8_t validFc[] = {0x30, 0, flowControlStmin};
       enqueue(0x123, unrelatedFc, sizeof(unrelatedFc));
+      if (injectFlowControlWait)
+        enqueue(0x7E8, waitFc, sizeof(waitFc));
       enqueue(0x7E8, validFc, sizeof(validFc));
       queue[queued - 1].remote = flowControlRemote;
       queue[queued - 1].extended = flowControlExtended;
@@ -146,6 +150,18 @@ int main() {
                               sizeof(response), responseLength, 100));
     assert(responseLength == 4);
     assert(response[0] == 0x41 && response[1] == 0x0C);
+  }
+
+  {
+    FakeCan can;
+    can.injectFlowControlWait = true;  // WAIT must be followed by CTS.
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(transport.exchange(request, sizeof(request), response,
+                              sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 1);
   }
 
   {
