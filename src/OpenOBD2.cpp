@@ -40,15 +40,23 @@ bool OpenOBD2::isPidSupported(uint8_t pid, bool& supported, uint32_t timeoutMs) 
   supported = (bitmap[offset / 8U] & static_cast<uint8_t>(0x80U >> (offset % 8U))) != 0;
   return true;
 }
-bool OpenOBD2::readMode01(uint8_t pid, uint8_t* data, uint8_t requiredBytes, uint32_t timeoutMs) {
-  if (!data) return false;
+bool OpenOBD2::readMode01Raw(uint8_t pid, uint8_t* data, uint8_t capacity, uint8_t& dataLength, uint32_t timeoutMs) {
+  dataLength = 0;
+  if (!data || capacity == 0) return false;
   const PIDDescriptor* descriptor = findPID(1, pid);
-  if (!descriptor || descriptor->responseBytes != requiredBytes) return false;
+  if (!descriptor || descriptor->responseBytes == 0 || descriptor->responseBytes > 6 || capacity < descriptor->responseBytes) return false;
   uint8_t response[8]; uint8_t responseLength = 0;
   if (request(1, pid, 0, 0, response, sizeof(response), responseLength, timeoutMs) != Status::Ok ||
-      responseLength < static_cast<uint8_t>(requiredBytes + 2)) return false;
-  for (uint8_t i = 0; i < requiredBytes; ++i) data[i] = response[i + 2];
+      responseLength < static_cast<uint8_t>(descriptor->responseBytes + 2)) return false;
+  for (uint8_t i = 0; i < descriptor->responseBytes; ++i) data[i] = response[i + 2];
+  dataLength = descriptor->responseBytes;
   return true;
+}
+bool OpenOBD2::readMode01(uint8_t pid, uint8_t* data, uint8_t requiredBytes, uint32_t timeoutMs) {
+  uint8_t dataLength = 0;
+  const PIDDescriptor* descriptor = findPID(1, pid);
+  return descriptor && descriptor->responseBytes == requiredBytes &&
+         readMode01Raw(pid, data, requiredBytes, dataLength, timeoutMs) && dataLength == requiredBytes;
 }
 bool OpenOBD2::readShortTermFuelTrimBank1(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x06,d,1,timeoutMs)&&Decoder::mode01ShortTermFuelTrimBank1(d,1,out); }
 bool OpenOBD2::readLongTermFuelTrimBank1(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x07,d,1,timeoutMs)&&Decoder::mode01LongTermFuelTrimBank1(d,1,out); }
