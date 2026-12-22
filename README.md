@@ -32,6 +32,14 @@ Recent CI checks:
 
 The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or a separate MCP2515 adapter module. The Uno R3's ATmega328P and a standard ATmega328P-based Keyestudio MAX do not have a built-in CAN controller. A CAN transceiver is still electrically required, and a controller must exist either as a suitable peripheral on a chosen MCU or as circuitry in the project's own design. Frame validation and ISO-TP are software layers; they do not themselves generate the precisely timed CAN electrical waveform. The current MCP2515 example remains a prototype only.
 
+## Direct-connect CAN hardware design
+
+The firmware layers are being prepared for a **single integrated OpenOBD2 board**, rather than requiring the user to plug in a separate CAN-adapter module. The Uno R3 / Keyestudio MAX still needs a CAN controller IC: its ATmega328P has no CAN peripheral, and a transceiver alone is not a controller. The existing `Mcp2515CanDriver` is the current software bridge to an MCP2515 controller; the controller and transceiver can be placed on the OpenOBD2 PCB instead of a removable module.
+
+The current driver depends on the third-party `MCP_CAN_lib` Arduino library. That dependency is a firmware software dependency, not proof that a separate physical adapter is required. A future standalone register-level driver can remove the library dependency after its SPI register access and timing are validated.
+
+See [Direct-connect CAN hardware design](docs/DIRECT_CONNECT_CAN_DESIGN.md) for the integration boundary, SPI pins, circuit blocks, and validation gates. No schematic has yet been bench-verified, and no direct-connect hardware should be treated as vehicle-ready.
+
 ## Supported Mode 01 PIDs
 
 Public reader methods and decoders currently cover:
@@ -132,6 +140,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 - Protocol selection/query and response-header commands return `?` when the transport cannot support them.
 - Expanded PID metadata and updated the README list to match the implemented reader set.
 - Added automated extended-PID tests to GitHub Actions.
+- Documented the integrated CAN-controller/transceiver path so the final product can use a single custom board rather than a separate MCP2515 module; the ATmega328P still requires a CAN controller IC.
 - Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
 - Fixed the DTC decoder's output-string terminator and confirmed the native suite passed afterwards.
 - Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and preserve the GitHub Actions-based Pages deployment.
