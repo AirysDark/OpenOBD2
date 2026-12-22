@@ -15,6 +15,9 @@ const uint8_t kCanStatOpModMask = 0xE0;
 const uint8_t kCanStatOpModShift = 5;
 const uint8_t kMaxOperatingMode = 4;
 const uint8_t kCnf3Register = 0x28;
+const uint8_t kLoadTxBuffer0 = 0x31;
+const uint8_t kRtsCommand = 0x80;
+const uint8_t kMaxClassicCanDataLength = 8;
 
 struct BitTimingPreset {
   uint32_t oscillatorHz;
@@ -139,6 +142,30 @@ bool Mcp2515Spi::configureBitTiming(uint32_t oscillatorHz, uint16_t bitrateKbps)
   uint8_t actual[3] = {};
   if (!readRegisters(kCnf3Register, actual, sizeof(actual))) return false;
   return actual[0] == values[0] && actual[1] == values[1] && actual[2] == values[2];
+}
+
+bool Mcp2515Spi::loadTransmitBuffer(uint8_t bufferIndex, uint16_t canId,
+                                         const uint8_t* data, uint8_t length) {
+  if (bufferIndex > 2 || canId > 0x07FF || length > kMaxClassicCanDataLength ||
+      (length > 0 && data == 0)) return false;
+  const uint8_t startAddress = static_cast<uint8_t>(kLoadTxBuffer0 + bufferIndex * 0x10);
+  uint8_t frame[5 + kMaxClassicCanDataLength] = {};
+  frame[0] = static_cast<uint8_t>(canId >> 3);              // SIDH
+  frame[1] = static_cast<uint8_t>((canId & 0x07) << 5);    // SIDL, standard ID
+  frame[2] = 0;                                           // EID8
+  frame[3] = 0;                                           // EID0
+  frame[4] = length;                                      // DLC, no RTR
+  for (uint8_t i = 0; i < length; ++i) frame[5 + i] = data[i];
+  return writeRegisters(startAddress, frame,
+                        static_cast<uint8_t>(5 + length));
+}
+
+bool Mcp2515Spi::requestTransmit(uint8_t bufferMask) {
+  if (bufferMask == 0 || (bufferMask & 0xF8) != 0) return false;
+  select();
+  SPI.transfer(static_cast<uint8_t>(kRtsCommand | bufferMask));
+  deselect();
+  return true;
 }
 
 uint8_t Mcp2515Spi::readStatus() {

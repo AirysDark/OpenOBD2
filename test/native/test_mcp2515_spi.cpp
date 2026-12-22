@@ -164,7 +164,44 @@ int main() {
   testSpiRxLength = 3;
   assert(!spi.configureBitTiming(12000000UL, 500));
 
+  clearTx();
   assert(!spi.requestMode(5));
+  assert(testSpiTxLength == 0);
+
+  clearTx();
+  const uint8_t obdRequest[] = {0x01, 0x0C};
+  assert(spi.loadTransmitBuffer(0, 0x7DF, obdRequest, sizeof(obdRequest)));
+  const uint8_t tx0Expected[] = {0x02,0x31,0xFE,0xE0,0x00,0x00,0x02,0x01,0x0C};
+  expectTx(tx0Expected, sizeof(tx0Expected));
+
+  clearTx();
+  const uint8_t oneByte[] = {0xAA};
+  assert(spi.loadTransmitBuffer(2, 0x7E0, oneByte, sizeof(oneByte)));
+  const uint8_t tx2Expected[] = {0x02,0x51,0xFC,0x00,0x00,0x00,0x01,0xAA};
+  expectTx(tx2Expected, sizeof(tx2Expected));
+
+  clearTx();
+  assert(!spi.loadTransmitBuffer(3, 0x7DF, obdRequest, sizeof(obdRequest)));
+  assert(testSpiTxLength == 0);
+  assert(!spi.loadTransmitBuffer(0, 0x800, obdRequest, sizeof(obdRequest)));
+  assert(testSpiTxLength == 0);
+  assert(!spi.loadTransmitBuffer(0, 0x7DF, obdRequest, 9));
+  assert(testSpiTxLength == 0);
+  assert(!spi.loadTransmitBuffer(0, 0x7DF, 0, 1));
+  assert(testSpiTxLength == 0);
+
+  clearTx();
+  assert(spi.requestTransmit(0x01));
+  const uint8_t rts0[] = {0x81};
+  expectTx(rts0, sizeof(rts0));
+  clearTx();
+  assert(spi.requestTransmit(0x07));
+  const uint8_t rtsAll[] = {0x87};
+  expectTx(rtsAll, sizeof(rtsAll));
+  clearTx();
+  assert(!spi.requestTransmit(0));
+  assert(testSpiTxLength == 0);
+  assert(!spi.requestTransmit(0x08));
   assert(testSpiTxLength == 0);
 
   clearTx();

@@ -45,6 +45,12 @@ public:
   // Applies a supported timing preset only in configuration mode and verifies
   // CNF1-CNF3 readback. oscillatorHz must match the fitted MCP2515 crystal.
   bool configureBitTiming(uint32_t oscillatorHz, uint16_t bitrateKbps);
+  // Loads a standard 11-bit CAN frame into TX buffer 0, 1, or 2. Does not
+  // request transmission; call requestTransmit() after loading the buffer.
+  bool loadTransmitBuffer(uint8_t bufferIndex, uint16_t canId,
+                          const uint8_t* data, uint8_t length);
+  // Starts transmission for selected TX buffers; mask bits 0..2 map to TXB0..2.
+  bool requestTransmit(uint8_t bufferMask);
 
 private:
   uint8_t chipSelectPin_;
