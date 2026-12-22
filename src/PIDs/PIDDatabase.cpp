@@ -34,6 +34,8 @@ const PIDDescriptor pids[] = {
   {1,0x32,2,"Evaporative system vapor pressure","Pa"},
   {1,0x33,1,"Barometric pressure","kPa"},
   {1,0x42,2,"Control module voltage","V"},
+  {1,0x43,2,"Absolute load value","%"},
+  {1,0x44,2,"Commanded equivalence ratio","ratio"},
   {1,0x46,1,"Ambient air temperature","degC"}
 };
 const uint8_t count=static_cast<uint8_t>(sizeof(pids)/sizeof(pids[0]));
