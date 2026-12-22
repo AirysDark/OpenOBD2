@@ -195,6 +195,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Expanded raw software CAN frame regression tests to independently corrupt the CRC delimiter, ACK delimiter, and EOF, and to verify both dominant and recessive ACK-slot values are accepted. These are synthetic bitstream tests; live sampling and bus timing remain unimplemented.
 
 - Fixed the software CAN frame-buffer test fixture: the exhaustive DLC/identifier loop reused the raw-bit scratch array, so the later buffer test was feeding a different frame while asserting the original frame's length. The fixture now regenerates the exact OBD-response sample immediately before the buffer test. This is a test-data correction; the collector still requires an external timing/sampling layer to supply bits and identify the frame boundary.
 
