@@ -1,0 +1,144 @@
+#include "IsoTpTransport.h"
+
+namespace openobd2 {
+namespace {
+const uint8_t kFrameSize = 8;
+const uint8_t kMaxPayload = 255;
+}
+
+IsoTpTransport::IsoTpTransport(ICanDriver& can, const IsoTpConfig& config)
+    : can_(can), config_(config) {}
+
+bool IsoTpTransport::validResponseId(const CanFrame& frame) const {
+  return !frame.extended && !frame.remote && frame.length == kFrameSize &&
+         frame.id >= config_.responseIdMin && frame.id <= config_.responseIdMax;
+}
+
+bool IsoTpTransport::waitFrame(CanFrame& frame, uint32_t started,
+                               uint32_t timeoutMs) {
+  const uint32_t elapsed = can_.millis() - started;
+  if (elapsed >= timeoutMs) return false;
+  return can_.receive(frame, timeoutMs - elapsed);
+}
+
+bool IsoTpTransport::sendFlowControl(uint32_t responseId) {
+  if (responseId < 8U) return false;
+  CanFrame frame = {};
+  frame.id = responseId - 8U;
+  frame.length = kFrameSize;
+  frame.extended = config_.extendedId;
+  frame.data[0] = 0x30;  // Continue to send.
+  frame.data[1] = config_.blockSize;
+  frame.data[2] = config_.separationTimeMs;
+  return can_.send(frame);
+}
+
+bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
+                              uint8_t* response, uint8_t responseCapacity,
+                              uint8_t& responseLength, uint32_t timeoutMs) {
+  responseLength = 0;
+  if (!request || requestLength == 0 || !response || responseCapacity == 0 ||
+      requestLength > kMaxPayload || timeoutMs == 0 || config_.extendedId) {
+    return false;
+  }
+
+  CanFrame tx = {};
+  tx.id = config_.requestId;
+  tx.length = kFrameSize;
+  tx.extended = false;
+
+  if (requestLength <= 7) {
+    tx.data[0] = requestLength;
+    for (uint8_t i = 0; i < requestLength; ++i) tx.data[i + 1] = request[i];
+    if (!can_.send(tx)) return false;
+  } else {
+    tx.data[0] = static_cast<uint8_t>(0x10U | (requestLength >> 8U));
+    tx.data[1] = requestLength;
+    for (uint8_t i = 0; i < 6; ++i) tx.data[i + 2] = request[i];
+    if (!can_.send(tx)) return false;
+
+    const uint32_t txStarted = can_.millis();
+    CanFrame fc = {};
+    bool gotFc = false;
+    while (!gotFc) {
+      if (!waitFrame(fc, txStarted, timeoutMs)) return false;
+      if (fc.extended || fc.remote || fc.length != kFrameSize ||
+          fc.data[0] >> 4U != 3U) continue;
+      gotFc = true;
+    }
+    if ((fc.data[0] & 0x0FU) != 0) return false;  // Wait/overflow: unsupported.
+    uint8_t blockSize = fc.data[1];
+    uint8_t sentInBlock = 0;
+    uint8_t seq = 1;
+    uint16_t offset = 6;
+    while (offset < requestLength) {
+      CanFrame cf = {};
+      cf.id = tx.id;
+      cf.length = kFrameSize;
+      cf.data[0] = static_cast<uint8_t>(0x20U | (seq & 0x0FU));
+      uint8_t count = 0;
+      while (count < 7 && offset < requestLength) {
+        cf.data[count + 1] = request[offset++];
+        ++count;
+      }
+      while (count < 7) cf.data[count++ + 1] = 0x00;
+      if (!can_.send(cf)) return false;
+      seq = static_cast<uint8_t>((seq + 1U) & 0x0FU);
+      ++sentInBlock;
+      if (blockSize != 0 && sentInBlock >= blockSize && offset < requestLength) {
+        const uint32_t fcStarted = can_.millis();
+        gotFc = false;
+        while (!gotFc) {
+          if (!waitFrame(fc, fcStarted, timeoutMs)) return false;
+          if (fc.extended || fc.remote || fc.length != kFrameSize ||
+              (fc.data[0] >> 4U) != 3U) continue;
+          gotFc = true;
+        }
+        if ((fc.data[0] & 0x0FU) != 0) return false;
+        blockSize = fc.data[1];
+        sentInBlock = 0;
+      }
+    }
+  }
+
+  const uint32_t started = can_.millis();
+  CanFrame frame = {};
+  while (waitFrame(frame, started, timeoutMs)) {
+    if (!validResponseId(frame)) continue;
+    const uint8_t pciType = static_cast<uint8_t>(frame.data[0] >> 4U);
+    if (pciType == 0) {
+      const uint8_t length = static_cast<uint8_t>(frame.data[0] & 0x0FU);
+      if (length == 0 || length > 7 || length > responseCapacity) return false;
+      for (uint8_t i = 0; i < length; ++i) response[i] = frame.data[i + 1];
+      responseLength = length;
+      return true;
+    }
+    if (pciType != 1) continue;
+
+    const uint16_t totalLength = static_cast<uint16_t>(
+        ((frame.data[0] & 0x0FU) << 8U) | frame.data[1]);
+    if (totalLength == 0 || totalLength > responseCapacity ||
+        totalLength > kMaxPayload) return false;
+    uint16_t copied = 0;
+    for (uint8_t i = 2; i < 8 && copied < totalLength; ++i)
+      response[copied++] = frame.data[i];
+    if (!sendFlowControl(frame.id)) return false;
+
+    uint8_t expectedSeq = 1;
+    while (copied < totalLength) {
+      if (!waitFrame(frame, started, timeoutMs)) return false;
+      if (!validResponseId(frame) || frame.id != config_.responseIdMin +
+          (frame.id - config_.responseIdMin)) continue;
+      if ((frame.data[0] >> 4U) != 2U ||
+          (frame.data[0] & 0x0FU) != expectedSeq) return false;
+      expectedSeq = static_cast<uint8_t>((expectedSeq + 1U) & 0x0FU);
+      for (uint8_t i = 1; i < 8 && copied < totalLength; ++i)
+        response[copied++] = frame.data[i];
+    }
+    responseLength = static_cast<uint8_t>(totalLength);
+    return true;
+  }
+  return false;
+}
+
+}  // namespace openobd2
