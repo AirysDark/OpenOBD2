@@ -23,6 +23,7 @@ The first reusable software primitives are implemented in `src/Transport/Softwar
 - CAN CRC-15 calculation using polynomial `0x4599`.
 - Validation and extraction of standard 11-bit classic CAN **data frames** from a de-stuffed SOF-through-CRC bit sequence, including DLC and CRC checks.
 - `decodeRawStandardFrame()` now accepts a complete stuffed standard data-frame bitstream from SOF through EOF. It removes stuffing through CRC, checks the CRC delimiter, accepts either ACK-slot value, validates ACK delimiter and all seven EOF bits, then returns the decoded `CanFrame`.
+- `SoftwareCanFrameBuffer` provides a fixed-capacity, allocation-free collector for a timing layer that supplies sampled logic bits. It ignores recessive idle until SOF, buffers bits, rejects overflow, and decodes when the caller explicitly signals the frame boundary. It does **not** provide GPIO sampling, bit timing, or automatic EOF detection.
 - Native tests build valid synthetic frames, add CAN stuffing and trailer bits, verify payload extraction, and check CRC/trailer corruption. The native CI workflow compiles and runs these tests.
 
 Reference projects informed the direction: [can2040](https://github.com/KevinOConnor/can2040) demonstrates software CAN-controller logic on RP2040/RP2350, while [VanBus](https://github.com/0xCAFEDECAF/VanBus) documents a receive-only resistor/GPIO experiment for the different VAN vehicle bus. The transferable ideas are software frame processing and testable bit-level stages—not copying a VAN circuit as an automotive CAN interface.
