@@ -55,14 +55,14 @@ A fixed-capacity `SoftwareCanFrameBuffer` now sits between a future timing/sampl
 - `decodeRawStandardFrame()` accepts a stuffed standard data frame from SOF through EOF. It de-stuffs the frame through the CRC sequence, determines the stuffed-field endpoint from DLC, checks CRC, validates CRC delimiter/ACK delimiter/seven EOF bits, and extracts the frame. It does not perform live sampling.
 - `test/native/test_software_can_decoder.cpp` generates a valid frame, inserts stuff bits, appends trailer fields, verifies decoded payload bytes, and checks CRC/trailer corruption and invalid stuffing. The native CI workflow compiles and runs this test.
 
-These pieces are intentionally independent of a particular MCU so they can be tested on a desktop compiler and later reused by a sampler/driver. They do not yet implement edge synchronization, sample timing, raw waveform-to-frame parsing, CRC delimiter/ACK/EOF validation, transmission, arbitration, error frames, or bus-off recovery.
+These pieces are intentionally independent of a particular MCU so they can be tested on a desktop compiler and reused by a board-specific sampler/driver. `SoftwareCanTiming` calculates integer bit/sample offsets; `SoftwareCanSampler` advances sample deadlines from an externally detected SOF edge and rejects samples outside a configured timing tolerance. Native tests now replay a complete synthetic frame through the timestamp gate and collector into the decoder. These are timestamp-processing primitives only: they do not detect edges, schedule hardware timer interrupts, read GPIO, infer frame boundaries, or prove real-time timing on an Arduino. Transmission, arbitration, error frames, and bus-off recovery are not implemented by this software sampler.
 
 ## Next implementation and acceptance gates
 
-1. Add a `SoftwareCanSampler` interface for timestamped dominant/recessive samples and synthetic waveform fixtures.
+1. Implement board-specific SOF edge detection, timer scheduling, and GPIO sampling to feed `SoftwareCanSampler`; test with a logic analyser and generated CAN waveforms.
 2. Add standard/extended identifiers and remote-frame support, or continue explicitly rejecting unsupported frame types.
 3. Decide how the sampler will expose a valid dominant/recessive state from the on-board electrical front end, then connect its samples to the raw-frame parser.
-4. Measure sampling cycle budget and jitter on each target board/compiler. At 500 kbit/s the bit time is 2 microseconds; the ATmega328P at 16 MHz has 32 CPU cycles per bit.
+4. Measure sampling cycle budget and jitter on each target board/compiler. At 500 kbit/s the bit time is 2 microseconds; the ATmega328P at 16 MHz has 32 CPU cycles per bit. Do not claim a reliable AVR receiver until measured on hardware.
 5. Define and validate a safe on-board electrical signal acquisition/transmit stage. A plug-in adapter is not part of the product requirement, but the circuit must still correctly sense and drive the differential bus.
 6. Bench-test receive-only against generated CAN waveforms before implementing active transmit, arbitration, ACK monitoring, retransmission, and error recovery.
 
