@@ -2,74 +2,134 @@
 
 **Live firmware flasher:** https://airysdark.github.io/OpenOBD2/
 
-Original, modular Arduino OBD-II library. It does not depend on ELM327 hardware or firmware.
+OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on ELM327 hardware or firmware. The goal is to build a reusable OBD-II stack with separate CAN hardware, ISO-TP transport, request handling, PID metadata/decoding, and diagnostics.
 
-## Stage 1: core scaffold
+## Current project status
 
-The core API, PID metadata, decoders, mock example, native tests, and an initial ELM-style text command interpreter are in place. The repository includes a hardware-independent ISO-TP transport for classic 8-byte CAN frames using standard 11-bit OBD-II IDs. It handles single-frame and multi-frame payloads, flow control, and bounded response reassembly.
+**Stage 1 — core scaffold and initial transport: implemented; active development continues.**
 
-### Architecture
+| Area | Current state |
+|---|---|
+| Core request API and response validation | Implemented; native-tested |
+| Mode 01 PID metadata and decoders | Implemented for the listed PIDs below |
+| Supported-PID bitmap queries | Implemented |
+| ISO-TP over classic CAN, standard 11-bit IDs | Initial implementation; native-tested |
+| MCP2515 CAN adapter | Implemented; compile-tested and native-tested against stubs |
+| ELM-style text command interpreter | Initial command subset; native-tested |
+| Keyestudio MAX firmware build | Arduino AVR Uno target compiles in GitHub Actions |
+| Browser firmware flasher | Published through GitHub Pages; physical USB flashing not yet verified |
+| UNO R4 Minima / UNO R4 WiFi adapters | Not yet implemented |
+| Real vehicle testing | Not yet performed |
+
+Recent CI checks:
+- [Native tests passed on the current README commit](https://github.com/AirysDark/OpenOBD2/actions/runs/51050812371).
+- [Keyestudio MAX firmware build passed](https://github.com/AirysDark/OpenOBD2/actions/runs/51050771357) on the same transport/decoder code before the latest documentation-only update.
+- The latest [GitHub Pages build and deployment](https://github.com/AirysDark/OpenOBD2/actions/runs/51050811513) was still running at the time this README was updated.
+
+## Architecture
 
 `Application -> OpenOBD2 client -> IsoTpTransport -> ICanDriver -> CAN controller/transceiver -> vehicle`
 
-`ICanDriver` is the board-specific boundary. A concrete MCP2515 adapter is included for the Keyestudio MAX example. Adapters for UNO R4 Minima and UNO R4 WiFi are not yet implemented. The library avoids an ELM327-style hardware adapter, but still requires a suitable CAN controller and physical CAN transceiver.
+The `ICanDriver` interface is the board-specific boundary. The transport is kept separate from the MCP2515 driver so it can be tested without physical CAN hardware and reused with future adapters. OpenOBD2 avoids ELM327 hardware/firmware, but still requires a suitable CAN controller and physical CAN transceiver.
 
-### Keyestudio MAX + MCP2515 example
+## Supported Mode 01 PIDs
 
-The example at `examples/KeyestudioMaxMcp2515/` currently targets a **Keyestudio MAX KS0500/KS0501 ATmega328P / Uno-compatible configuration**. The firmware workflow compiles it with the Arduino AVR Uno target (`arduino:avr:uno`). Confirm the exact board SKU and MCU marking before flashing; this build is not for a Mega 2560 / ATmega2560 target.
+Public reader methods and decoders currently cover:
+
+| PID | Parameter | Conversion / unit |
+|---|---|---|
+| `0x04` | Calculated engine load | % |
+| `0x05` | Engine coolant temperature | °C |
+| `0x0A` | Fuel pressure | kPa |
+| `0x0B` | Intake manifold absolute pressure | kPa |
+| `0x0C` | Engine speed | rpm |
+| `0x0D` | Vehicle speed | km/h |
+| `0x0E` | Timing advance | degrees |
+| `0x0F` | Intake air temperature | °C |
+| `0x10` | Mass air flow | g/s |
+| `0x11` | Throttle position | % |
+| `0x2F` | Fuel tank level input | % |
+| `0x42` | Control module voltage | V |
+| `0x46` | Ambient air temperature | °C |
+
+The API also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle.
+
+## ISO-TP transport
+
+The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
+
+Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
+
+## Keyestudio MAX + MCP2515 example
+
+Example: `examples/KeyestudioMaxMcp2515/KeyestudioMaxMcp2515.ino`
+
+The GitHub Actions firmware workflow currently compiles this example for the Arduino AVR Uno target (`arduino:avr:uno`), which is an **ATmega328P / Uno-compatible build**. Confirm the exact Keyestudio MAX board SKU and MCU marking before flashing. This build is not a Mega 2560 / ATmega2560 firmware image.
 
 Hardware assumptions:
 - Uno-compatible SPI: SCK D13, MISO D12, MOSI D11.
 - MCP2515 chip-select: D10 by default; configurable in the example.
 - MCP2515 oscillator: 16 MHz by default; change the constructor to 8 MHz if that matches the module.
 - CAN bitrate: 500 kbit/s.
-- Use an automotive-protected CAN interface. Never connect MCU GPIO directly to OBD-II CAN-H/CAN-L.
+- An MCP2515 controller **and CAN transceiver** module is required; the board does not gain built-in CAN from this library.
 
-The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The Keyestudio board does not thereby gain built-in CAN; an MCP2515 CAN controller module with a transceiver is required. The example polls engine RPM once per second. It has been compile-tested, but has not been validated on a physical vehicle. A timeout can mean the ECU is asleep, ignition is off, wiring/bitrate/oscillator is wrong, or the vehicle does not respond on the expected OBD-II CAN IDs.
+The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The example polls engine RPM once per second. It has compiled in CI but has not been tested on a physical board or vehicle. Timeouts can result from ignition/ECU state, unsupported protocol, incorrect wiring, wrong oscillator or bitrate, or a vehicle that does not respond on the configured IDs.
 
-### ELM-style command interpreter (initial subset)
+## ELM-style command interpreter
 
-`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, `ATH0/1`, `ATSP0/6`, `ATDP`, `ATDPN`, Mode 01 requests, Mode 03, and Mode 04. This is independently written and does not include copied PIC firmware. It is not yet full ELM327 conformance: `ATSP0/6` records interpreter state but does not configure the CAN driver; CAN headers are not emitted because the current transport API does not return CAN IDs. Positive ECU responses are checked for the expected service and (for Mode 01) PID before being displayed. Mode 04 can clear diagnostic information and reset readiness monitors, so use it only when intentionally requested.
+`src/ELM/ELMCommandInterpreter.*` accepts a complete text command line and formats a terminal-style response. The initial subset includes `ATZ`, `ATI`, `ATE0/1`, `ATL0/1`, `ATS0/1`, `ATH0/1`, `ATSP0/6`, `ATDP`, `ATDPN`, Mode 01 requests, Mode 03, and Mode 04.
+
+This is an independently written initial interpreter, not a complete ELM327 implementation and not copied PIC firmware. Important gaps:
+- `ATSP0/6` records interpreter state but does not yet configure the CAN driver.
+- CAN response headers are not emitted because the current transport API does not return response CAN IDs.
+- Only a subset of AT commands and diagnostic services is supported.
+
+Positive ECU responses are checked for the expected service and, for Mode 01, PID before display. Mode 04 can clear diagnostic information and reset readiness monitors; use it only when deliberately requested.
 
 Firmware research notes: [`docs/ELM327_FIRMWARE_RESEARCH.md`](docs/ELM327_FIRMWARE_RESEARCH.md).
 
-### Included Mode 01 decoders
+## Build and run native tests
 
-- PID 04 engine load
-- PID 05 coolant temperature
-- PID 0A fuel pressure
-- PID 0B intake manifold pressure
-- PID 0C engine RPM
-- PID 0D vehicle speed
-- PID 0E timing advance
-- PID 0F intake air temperature
-- PID 10 mass airflow
-- PID 11 throttle position
-- PID 2F fuel tank level
-- PID 42 control module voltage
-- PID 46 ambient air temperature
-
-Supported-PID bitmap helpers are also available to query which Mode 01 PIDs an ECU reports as supported.
-
-### Build native tests
+The native test workflow uses a C++11 compiler and treats warnings as errors. On a machine with `g++`, the core suite can be built and run with:
 
 ```sh
-g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/OpenOBD2.cpp src/Translation/Decoder.cpp src/PIDs/PIDDatabase.cpp src/Transport/IsoTpTransport.cpp test/native/test_main.cpp -o openobd2_tests
+g++ -std=c++11 -Wall -Wextra -Werror -Isrc \
+  src/OpenOBD2.cpp src/Translation/Decoder.cpp src/PIDs/PIDDatabase.cpp \
+  src/Transport/IsoTpTransport.cpp test/native/test_main.cpp \
+  -o openobd2_tests
 ./openobd2_tests
 ```
 
-GitHub Actions also compiles and runs the core, ISO-TP, ELM interpreter, and MCP2515 adapter tests.
+GitHub Actions additionally builds and runs dedicated ISO-TP, extended PID, ELM interpreter, and MCP2515 adapter tests. See the [native test workflow](.github/workflows/native-tests.yml) and [latest test run](https://github.com/AirysDark/OpenOBD2/actions/runs/51050812371).
 
-### GitHub Pages firmware flasher
+## GitHub Pages firmware flasher
 
 **Open the flasher:** https://airysdark.github.io/OpenOBD2/
 
-GitHub Pages is configured to publish from the `main` branch and `/docs` folder. Keep that source configuration; the Actions workflow validates the page and firmware file rather than taking over Pages deployment.
+GitHub Pages is configured to publish from the `main` branch and `/docs` folder. Keep that source configuration; the Pages-related Actions workflow validates the source rather than taking over deployment.
 
-The firmware build workflow compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno`, publishes the resulting Intel HEX image to `docs/firmware.hex`, and uploads a downloadable workflow artifact. Use desktop Chrome or Microsoft Edge with Web Serial support to use the browser flasher.
+The firmware build workflow compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno`, publishes the resulting Intel HEX image to `docs/firmware.hex`, and uploads a downloadable workflow artifact. Use desktop Chrome or Microsoft Edge with Web Serial support to try the browser flasher. Actual USB flashing, bootloader communication, verification and board compatibility still need physical testing.
 
-The `Drivers/` folder contains the CP210x Windows driver ZIP and self-contained PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
+The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
-### Status and safety
+## Recent development log
 
-This is not yet a vehicle-ready interface. UNO R4 Minima and UNO R4 WiFi CAN adapters, real-vehicle validation, automotive electrical protection review, and hardware-specific verification remain outstanding. The current ISO-TP implementation supports classic CAN with standard 11-bit IDs only; it does not implement CAN FD, extended addressing, or every ISO-TP flow-control variation. the MCP2515 adapter implements microsecond delays for the ISO-TP 100–900 µs STmin range and rejects reserved STmin encodings. Never connect Arduino GPIO directly to OBD-II CAN pins; use an appropriate automotive-protected interface. Mode 04 can clear emissions diagnostic information and reset readiness monitors. Mode 08 can control vehicle systems; any future write/control support must be explicitly scoped and safety-reviewed.
+- Added supported Mode 01 PID bitmap helpers.
+- Added and tested additional Mode 01 decoders/readers for fuel pressure, timing advance, fuel tank level and ambient temperature.
+- Expanded PID metadata and updated the README list to match the implemented reader set.
+- Added automated extended-PID tests to GitHub Actions.
+- Improved ISO-TP separation-time handling for 100–900 µs values and added tests for valid and reserved encodings.
+- Fixed the DTC decoder's output-string terminator and confirmed the native suite passed afterwards.
+- Corrected documentation to identify the current firmware target as Uno-compatible ATmega328P and to preserve the working GitHub Pages `main` → `/docs` setup.
+
+## Safety and outstanding work
+
+This is a development-stage library, not a vehicle-ready interface. Before vehicle use, the hardware interface and power supply need an automotive electrical protection review, and the design needs controlled testing on the bench before connection to a vehicle. Never connect Arduino GPIO directly to OBD-II CAN-H/CAN-L; use a suitable CAN transceiver and automotive-protected interface.
+
+Remaining work includes:
+1. Physically verify the exact Keyestudio MAX variant and MCP2515 oscillator/bitrate settings.
+2. Test the browser flasher on desktop Chrome/Edge with the board disconnected from the vehicle first.
+3. Validate CAN/ISO-TP and supported PIDs on a controlled bench setup, then carefully on a compatible vehicle.
+4. Implement and test separate CAN adapters for UNO R4 Minima and UNO R4 WiFi.
+5. Expand ISO-TP and ELM-style command coverage, including real protocol configuration and response-header support.
+6. Add broader diagnostic-service coverage with explicit safety review. Mode 08 can control vehicle systems and must not be exposed casually; Mode 04 can erase diagnostic information and reset readiness monitors.
