@@ -4,7 +4,7 @@
 
 OpenOBD2 is Arduino firmware. The firmware must perform CAN-frame decoding, ISO-TP, OBD-II request/response handling, and PID translation itself. The intended product connection is CAN-H and CAN-L to the OpenOBD2 board, without an external ELM327 or plug-in CAN adapter performing translation.
 
-This document evaluates a software-decoding path; it is a design proposal, not a claim that raw CAN wires can safely connect to stock Arduino GPIO pins.
+This document records the software-decoding investigation. The timing-independent bit-processing primitives are now implemented; live GPIO sampling and the electrical front end remain unimplemented and unverified. Raw CAN wires must not be connected directly to stock Arduino GPIO pins.
 
 ## Proposed firmware pipeline
 
@@ -43,13 +43,24 @@ The software receiver cannot make raw CAN-H/CAN-L voltages safe for MCU pins. CA
 
 Therefore, do **not** connect vehicle CAN-H or CAN-L directly to unprotected Arduino GPIO pins. A board-level input stage must make the signal electrically safe and provide a reliable dominant/recessive logic indication. This can be integrated on the OpenOBD2 PCB and need not be a plug-in adapter. If the requirement is literally no signal-conditioning circuitry at all, firmware alone cannot satisfy it on a stock UNO R3 / ATmega328P.
 
-## Incremental implementation and acceptance gates
+## Implemented software foundation
 
-1. Define a `SoftwareCanSampler` interface that accepts timestamped dominant/recessive samples; test it with synthetic sample streams.
-2. Implement and unit-test bit de-stuffing, frame parsing, CRC-15 calculation, DLC validation, and standard 11-bit frame extraction independently of GPIO timing.
-3. Add recorded waveform fixtures for valid frames, stuffing errors, CRC errors, malformed DLC, and interrupted frames.
-4. Measure the sampling routine's cycle budget and jitter on the exact MCU/compiler build.
-5. Only after safe signal acquisition is defined, perform receive-only tests against a CAN waveform generator on an isolated bench.
-6. Add transmitter/arbitration/error recovery only after receive timing is reliable and verified.
+`src/Transport/SoftwareCanDecoder.h/.cpp` now contains portable, timing-independent primitives:
 
-No software bit-banging implementation is currently claimed as complete. Existing MCP2515 code remains a prototype driver; the existing ISO-TP and PID-decoding code can be reused above a future driver. Native tests and compilation alone do not prove physical-layer operation.
+- `destuff()` removes stuff bits from a caller-selected raw-bit region. The caller must stop the region at the end of the CRC sequence; CRC delimiter/ACK/EOF are not part of the stuffed region.
+- `crc15()` calculates classic CAN CRC-15 with polynomial `0x4599` over de-stuffed bits.
+- `decodeStandardFrame()` checks SOF, standard 11-bit data-frame control bits, DLC (0–8), exact field length, and CRC, then extracts the identifier and payload into the existing `CanFrame` type. It accepts a de-stuffed SOF-through-CRC sequence, not raw GPIO samples.
+- `test/native/test_software_can_decoder.cpp` creates a valid standard frame, verifies decoded payload bytes, corrupts CRC to test rejection, and checks stuffing/input validation. The native CI workflow compiles and runs this test.
+
+These pieces are intentionally independent of a particular MCU so they can be tested on a desktop compiler and later reused by a sampler/driver. They do not yet implement edge synchronization, sample timing, raw waveform-to-frame parsing, CRC delimiter/ACK/EOF validation, transmission, arbitration, error frames, or bus-off recovery.
+
+## Next implementation and acceptance gates
+
+1. Add a `SoftwareCanSampler` interface for timestamped dominant/recessive samples and synthetic waveform fixtures.
+2. Build a stateful raw-bit parser that determines the stuffed region from the DLC and validates CRC delimiter, ACK slot/delimiter, EOF, and intermission.
+3. Add standard/extended identifiers and remote-frame handling, or explicitly reject unsupported frame types.
+4. Measure sampling cycle budget and jitter on each target board/compiler. At 500 kbit/s the bit time is 2 microseconds; the ATmega328P at 16 MHz has 32 CPU cycles per bit.
+5. Define and validate a safe on-board electrical signal acquisition/transmit stage. A plug-in adapter is not part of the product requirement, but the circuit must still correctly sense and drive the differential bus.
+6. Bench-test receive-only against generated CAN waveforms before implementing active transmit, arbitration, ACK monitoring, retransmission, and error recovery.
+
+The current software primitives are an initial implementation, not a complete software bit-banging driver. Existing MCP2515 code remains a separate prototype driver. Native tests validate the bit-processing code only and do not prove live CAN timing or vehicle compatibility.
