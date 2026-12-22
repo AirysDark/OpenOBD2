@@ -12,6 +12,7 @@
 #define CAN_OK 0
 #define CAN_MSGAVAIL 1
 
+extern uint8_t testCanBeginResult;
 extern uint8_t testCanBeginMode;
 extern uint8_t testCanBeginBitrate;
 extern uint8_t testCanBeginClock;
@@ -33,7 +34,7 @@ public:
   explicit MCP_CAN(uint8_t csPin) { testCanCsPin = csPin; }
   uint8_t begin(uint8_t mode, uint8_t bitrate, uint8_t clock) {
     testCanBeginMode = mode; testCanBeginBitrate = bitrate;
-    testCanBeginClock = clock; return CAN_OK;
+    testCanBeginClock = clock; return testCanBeginResult;
   }
   uint8_t setMode(uint8_t mode) { testCanMode = mode; return CAN_OK; }
   uint8_t sendMsgBuf(unsigned long id, uint8_t ext, uint8_t len, uint8_t* data) {

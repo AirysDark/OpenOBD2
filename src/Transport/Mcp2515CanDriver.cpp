@@ -27,6 +27,8 @@ uint8_t Mcp2515CanDriver::bitrateSetting() const {
 }
 
 bool Mcp2515CanDriver::begin() {
+  // Fail closed: a failed retry must not leave the driver marked active.
+  started_ = false;
   const uint8_t clock = clockSetting();
   const uint8_t bitrate = bitrateSetting();
   if (clock == 0xFF || bitrate == 0xFF) return false;

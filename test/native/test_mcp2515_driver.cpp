@@ -4,6 +4,7 @@
 
 uint32_t testNow = 0;
 uint32_t testDelayedUs = 0;
+uint8_t testCanBeginResult = 0;
 uint8_t testCanBeginMode = 255;
 uint8_t testCanBeginBitrate = 0;
 uint8_t testCanBeginClock = 255;
@@ -45,6 +46,13 @@ int main() {
   assert(testCanSentId == 0x7DF);
   assert(testCanSentLength == 2);
   assert(testCanSentData[0] == 0x01 && testCanSentData[1] == 0x0C);
+
+  // Failed reinitialization must invalidate a previously active driver.
+  testCanBeginResult = 1;
+  assert(!driver.begin());
+  assert(!driver.send(tx));
+  testCanBeginResult = CAN_OK;
+  assert(driver.begin());
 
   testCanReceiveId = 0x7E8;
   testCanReceiveLength = 4;
