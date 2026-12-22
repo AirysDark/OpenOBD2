@@ -1,0 +1,90 @@
+#include "SoftwareCanDecoder.h"
+
+namespace openobd2 {
+
+bool SoftwareCanDecoder::destuff(const uint8_t* rawBits, uint16_t rawCount,
+                                 uint8_t* outputBits, uint16_t outputCapacity,
+                                 uint16_t& outputCount) {
+  outputCount = 0;
+  if ((!rawBits && rawCount) || (!outputBits && outputCapacity)) return false;
+  uint8_t previous = 2;
+  uint8_t run = 0;
+  for (uint16_t i = 0; i < rawCount; ++i) {
+    const uint8_t bit = rawBits[i];
+    if (bit > 1) return false;
+    if (outputCount >= outputCapacity) return false;
+    outputBits[outputCount++] = bit;
+    if (bit == previous) {
+      if (run < 6) ++run;
+    } else {
+      previous = bit;
+      run = 1;
+    }
+    if (run == 5) {
+      // A complementary stuff bit must immediately follow five equal bits.
+      if (i + 1 >= rawCount || rawBits[i + 1] > 1 ||
+          rawBits[i + 1] == previous) {
+        outputCount = 0;
+        return false;
+      }
+      previous = rawBits[++i];
+      run = 1;
+    }
+  }
+  return true;
+}
+
+uint16_t SoftwareCanDecoder::crc15(const uint8_t* bits, uint16_t bitCount) {
+  if (!bits && bitCount) return 0;
+  uint16_t crc = 0;
+  for (uint16_t i = 0; i < bitCount; ++i) {
+    if (bits[i] > 1) return 0;
+    const bool feedback = ((crc >> 14) & 1U) != bits[i];
+    crc = static_cast<uint16_t>((crc << 1) & 0x7FFFU);
+    if (feedback) crc ^= 0x4599U;
+  }
+  return crc;
+}
+
+bool SoftwareCanDecoder::decodeStandardFrame(const uint8_t* bits,
+                                              uint16_t bitCount,
+                                              CanFrame& frame) {
+  // SOF(1) + arbitration(12) + control(6) + CRC(15) = 34 bits minimum.
+  if (!bits || bitCount < 34 || bits[0] != 0) return false;
+  for (uint16_t i = 0; i < bitCount; ++i) {
+    if (bits[i] > 1) return false;
+  }
+
+  // Standard data frames only: SOF, 11-bit ID, RTR=0, IDE=0, r0=0, DLC.
+  if (bits[12] != 0 || bits[13] != 0 || bits[14] != 0) return false;
+  uint32_t id = 0;
+  for (uint8_t i = 1; i <= 11; ++i) id = (id << 1) | bits[i];
+
+  uint8_t dlc = 0;
+  for (uint8_t i = 15; i <= 18; ++i) dlc = static_cast<uint8_t>((dlc << 1) | bits[i]);
+  if (dlc > 8) return false;
+
+  const uint16_t crcStart = static_cast<uint16_t>(19U + dlc * 8U);
+  if (bitCount != static_cast<uint16_t>(crcStart + 15U)) return false;
+  const uint16_t expected = crc15(bits, crcStart);
+  uint16_t received = 0;
+  for (uint16_t i = crcStart; i < bitCount; ++i)
+    received = static_cast<uint16_t>((received << 1) | bits[i]);
+  if (received != expected) return false;
+
+  frame.id = id;
+  frame.length = dlc;
+  frame.extended = false;
+  frame.remote = false;
+  for (uint8_t byte = 0; byte < 8; ++byte) frame.data[byte] = 0;
+  uint16_t offset = 19;
+  for (uint8_t byte = 0; byte < dlc; ++byte) {
+    uint8_t value = 0;
+    for (uint8_t bit = 0; bit < 8; ++bit)
+      value = static_cast<uint8_t>((value << 1) | bits[offset++]);
+    frame.data[byte] = value;
+  }
+  return isValidClassicCanFrame(frame);
+}
+
+}  // namespace openobd2
