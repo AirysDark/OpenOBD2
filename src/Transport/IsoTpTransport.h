@@ -1,0 +1,57 @@
+#ifndef OPENOBD2_ISOTPTRANSPORT_H
+#define OPENOBD2_ISOTPTRANSPORT_H
+
+#include <stdint.h>
+#include "IDiagnosticTransport.h"
+
+namespace openobd2 {
+
+// Classic CAN frame abstraction. CAN drivers must return only valid frames.
+struct CanFrame {
+  uint32_t id;
+  uint8_t length;
+  uint8_t data[8];
+  bool extended;
+  bool remote;
+};
+
+class ICanDriver {
+public:
+  virtual ~ICanDriver() {}
+  virtual bool begin() = 0;
+  virtual bool send(const CanFrame& frame) = 0;
+  // Wait up to timeoutMs for one frame. Return false on timeout/error.
+  virtual bool receive(CanFrame& frame, uint32_t timeoutMs) = 0;
+  virtual uint32_t millis() const = 0;
+};
+
+struct IsoTpConfig {
+  uint32_t requestId;
+  uint32_t responseIdMin;
+  uint32_t responseIdMax;
+  bool extendedId;
+  uint8_t blockSize;
+  uint8_t separationTimeMs;
+  IsoTpConfig()
+      : requestId(0x7DF), responseIdMin(0x7E8), responseIdMax(0x7EF),
+        extendedId(false), blockSize(0), separationTimeMs(0) {}
+};
+
+// ISO 15765-2 transport for classic 8-byte CAN frames and 11-bit OBD-II IDs.
+// The caller supplies an already configured CAN driver/transceiver.
+class IsoTpTransport : public IDiagnosticTransport {
+public:
+  explicit IsoTpTransport(ICanDriver& can, const IsoTpConfig& config = IsoTpConfig());
+  bool exchange(const uint8_t* request, uint8_t requestLength,
+                uint8_t* response, uint8_t responseCapacity,
+                uint8_t& responseLength, uint32_t timeoutMs) override;
+private:
+  ICanDriver& can_;
+  IsoTpConfig config_;
+  bool sendFlowControl(uint32_t responseId);
+  bool waitFrame(CanFrame& frame, uint32_t started, uint32_t timeoutMs);
+  bool validResponseId(const CanFrame& frame) const;
+};
+
+}  // namespace openobd2
+#endif
