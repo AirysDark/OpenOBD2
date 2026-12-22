@@ -24,7 +24,10 @@ Status OpenOBD2::request(uint8_t mode, uint8_t pid, const uint8_t* extra,
 }
 
 bool OpenOBD2::readSupportedPidBitmap(uint8_t basePid, uint8_t bitmap[4], uint32_t timeoutMs) {
-  if (!bitmap || basePid > 0xC0 || (basePid & 0x1FU) != 0) return false;
+  if (!bitmap) return false;
+  // Never leave stale support bits behind when validation or transport fails.
+  for (uint8_t i = 0; i < 4; ++i) bitmap[i] = 0;
+  if (basePid > 0xC0 || (basePid & 0x1FU) != 0) return false;
   uint8_t response[8]; uint8_t responseLength = 0;
   if (request(0x01, basePid, 0, 0, response, sizeof(response), responseLength, timeoutMs) != Status::Ok || responseLength < 6) return false;
   for (uint8_t i = 0; i < 4; ++i) bitmap[i] = response[i + 2];
