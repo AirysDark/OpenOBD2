@@ -59,6 +59,34 @@ public:
 };
 
 int main() {
+  // Reject invalid standard-CAN addressing before transmitting any frames.
+  {
+    FakeCan can;
+    openobd2::IsoTpConfig config;
+    config.requestId = 0x800;
+    openobd2::IsoTpTransport transport(can, config);
+    const uint8_t request[] = {0x01, 0x0C};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.queued == 0);
+  }
+
+  {
+    FakeCan can;
+    openobd2::IsoTpConfig config;
+    config.responseIdMin = 0x7F0;
+    config.responseIdMax = 0x7E8;
+    openobd2::IsoTpTransport transport(can, config);
+    const uint8_t request[] = {0x01, 0x0C};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(!transport.exchange(request, sizeof(request), response,
+                               sizeof(response), responseLength, 100));
+    assert(can.queued == 0);
+  }
+
   {
     FakeCan can;
     openobd2::IsoTpTransport transport(can);

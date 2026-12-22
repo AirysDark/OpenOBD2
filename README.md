@@ -14,15 +14,15 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Mode 01 PID metadata and decoders | Implemented for the listed PIDs below |
 | Supported-PID bitmap queries | Implemented |
 | ISO-TP over classic CAN, standard 11-bit IDs | Initial implementation; native-tested |
-| MCP2515 CAN adapter | Implemented; compile-tested and native-tested against stubs |
+| CAN hardware for direct-connect target | Not implemented yet; Uno R3 / standard Keyestudio MAX have no onboard CAN controller |
 | ELM-style text command interpreter | Initial command subset; native-tested; explicit protocol 6 selection/reporting is supported when the transport advertises it |
 | Keyestudio MAX firmware build | Arduino AVR Uno target compiles in GitHub Actions |
 | Browser firmware flasher | Published through GitHub Pages; physical USB flashing not yet verified |
-| UNO R4 Minima / UNO R4 WiFi adapters | Not yet implemented |
+| Supported boards | Arduino Uno R3 and Keyestudio MAX only |
 | Real vehicle testing | Not yet performed |
 
 Recent CI checks:
-- The latest native test run exposed an ELM interpreter regression: ATH0/ATH1 were documented and tested but the command handler still returned `?`. The command handler is fixed; the current test rerun exposed a test-state issue because `ATS0` had disabled spaces earlier in the same test. The test now explicitly restores `ATS1` before checking the spaced header output.
+- The latest native test run passed: [native tests](https://github.com/AirysDark/OpenOBD2/actions/runs/51054389954). The Keyestudio MAX prototype compile also passed: [firmware build](https://github.com/AirysDark/OpenOBD2/actions/runs/51054390201). These results verify tests/compilation only, not the direct-connect hardware design.
 - The Keyestudio MAX firmware compile passed for the previous firmware commit: [build run](https://github.com/AirysDark/OpenOBD2/actions/runs/51053637577).
 - GitHub Pages is configured to deploy through **GitHub Actions**, not directly from `main` → `/docs`. The deployment workflow is kept separate from native tests and firmware compilation.
 
@@ -30,7 +30,7 @@ Recent CI checks:
 
 `Application -> OpenOBD2 client -> IsoTpTransport -> ICanDriver -> CAN controller/transceiver -> vehicle`
 
-The `ICanDriver` interface is the board-specific boundary. The transport is kept separate from the MCP2515 driver so it can be tested without physical CAN hardware and reused with future adapters. OpenOBD2 avoids ELM327 hardware/firmware, but still requires a suitable CAN controller and physical CAN transceiver.
+The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or separate CAN-adapter module. Uno R3 and standard Uno-compatible Keyestudio MAX boards do not include a CAN controller, so the project's own hardware design must provide CAN-controller and transceiver circuitry. The current MCP2515 example is a development prototype only, not the intended final direct-connect hardware.
 
 ## Supported Mode 01 PIDs
 
@@ -63,7 +63,7 @@ The current transport supports classic CAN frames up to 8 data bytes and standar
 
 Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
 
-## Keyestudio MAX + MCP2515 example
+## Legacy MCP2515 prototype (not the final direct-connect design)
 
 Example: `examples/KeyestudioMaxMcp2515/KeyestudioMaxMcp2515.ino`
 
@@ -76,7 +76,7 @@ Hardware assumptions:
 - CAN bitrate: 500 kbit/s.
 - An MCP2515 controller **and CAN transceiver** module is required; the board does not gain built-in CAN from this library.
 
-The adapter uses the third-party `MCP_CAN_lib` API (`mcp_can.h`). The example polls engine RPM once per second. It has compiled in CI but has not been tested on a physical board or vehicle. Timeouts can result from ignition/ECU state, unsupported protocol, incorrect wiring, wrong oscillator or bitrate, or a vehicle that does not respond on the configured IDs.
+This example uses a separate MCP2515 controller module and is retained only as a transport-development/CI compile test. **It does not meet the final direct-connect hardware goal.** Do not mistake its HEX image for finished direct-connect firmware. The example polls engine RPM once per second and has not been tested on a physical board or vehicle.
 
 ## ELM-style command interpreter
 
@@ -111,7 +111,7 @@ GitHub Actions additionally builds and runs dedicated ISO-TP, extended PID, ELM 
 
 GitHub Pages is configured to deploy through **GitHub Actions**. Keep the Pages source set to GitHub Actions; do not switch it to the `main` branch `/docs` setting. The deployment workflow publishes the site, while the firmware build workflow compiles the Keyestudio MAX example and produces the HEX artifact.
 
-The firmware build workflow compiles `examples/KeyestudioMaxMcp2515` for `arduino:avr:uno`, publishes the resulting Intel HEX image to `docs/firmware.hex`, and uploads a downloadable workflow artifact. Use desktop Chrome or Microsoft Edge with Web Serial support to try the browser flasher. Actual USB flashing, bootloader communication, verification and board compatibility still need physical testing.
+The current flasher/HEX output is still based on the legacy MCP2515 prototype, not the intended direct-connect hardware. Treat it as a development image only; the direct-connect hardware driver and matching firmware image remain outstanding. Actual USB flashing, bootloader communication, verification and board compatibility still need physical testing.
 
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
@@ -133,9 +133,9 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 This is a development-stage library, not a vehicle-ready interface. Before vehicle use, the hardware interface and power supply need an automotive electrical protection review, and the design needs controlled testing on the bench before connection to a vehicle. Never connect Arduino GPIO directly to OBD-II CAN-H/CAN-L; use a suitable CAN transceiver and automotive-protected interface.
 
 Remaining work includes:
-1. Physically verify the exact Keyestudio MAX variant and MCP2515 oscillator/bitrate settings.
+1. Define the direct-connect CAN controller/transceiver circuit for Uno R3 and Keyestudio MAX; neither board has a built-in CAN controller.
 2. Test the browser flasher on desktop Chrome/Edge with the board disconnected from the vehicle first.
 3. Validate CAN/ISO-TP and supported PIDs on a controlled bench setup, then carefully on a compatible vehicle.
-4. Implement and test separate CAN adapters for UNO R4 Minima and UNO R4 WiFi.
+4. Implement an `ICanDriver` for the defined direct-connect circuit and remove the MCP2515 dependency from the final firmware build.
 5. Expand transport configuration to control CAN bitrate and protocol selection in the hardware driver; `ATSP6` currently validates addressing mode but does not set bitrate. Continue expanding ISO-TP and interpreter tests.
 6. Add broader diagnostic-service coverage with explicit safety review. Mode 08 can control vehicle systems and must not be exposed casually; Mode 04 can erase diagnostic information and reset readiness monitors.

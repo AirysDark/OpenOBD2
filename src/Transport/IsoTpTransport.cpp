@@ -71,7 +71,10 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
   hasLastResponseCanId_ = false;
   lastResponseCanId_ = 0;
   if (!request || requestLength == 0 || !response || responseCapacity == 0 ||
-      requestLength > kMaxPayload || timeoutMs == 0 || config_.extendedId) {
+      requestLength > kMaxPayload || timeoutMs == 0 || config_.extendedId ||
+      config_.requestId > 0x7FFUL || config_.responseIdMin > 0x7FFUL ||
+      config_.responseIdMax > 0x7FFUL ||
+      config_.responseIdMin > config_.responseIdMax || config_.responseIdMin < 8U) {
     return false;
   }
 
