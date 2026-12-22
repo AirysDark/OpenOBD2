@@ -53,7 +53,7 @@ Before calling the integrated design ready, verify the chosen MCP2515 oscillator
 ## Firmware work required before removing the module assumption
 
 - Keep ISO-TP independent of the controller implementation through `ICanDriver`.
-- Add a register-level driver or verify the existing library's full compatibility with the exact onboard controller, clock and transceiver.
+- Complete the standalone register-level driver from the SPI primitives, then replace the `MCP_CAN_lib` adapter without changing `IsoTpTransport` or PID decoding.
 - Ensure driver startup fails closed on unsupported clock/bitrate combinations and reports configuration errors.
 - Verify standard 11-bit identifiers, classic CAN DLC limits, transmit failure handling, receive timeouts and bus-off/error behaviour.
 - Add hardware-in-the-loop tests with a CAN bench partner before attempting vehicle tests.

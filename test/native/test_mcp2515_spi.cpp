@@ -211,6 +211,42 @@ int main() {
   assert(!spi.writeRegisters(0x20, burstWrite, 0));
   assert(testSpiTxLength == 0);
 
+
+  clearTx();
+  // Mock response includes one ignored byte for the READ RX BUFFER command.
+  testSpiRxLength = 0;
+  testSpiRx[1] = 0xFD; testSpiRx[2] = 0x00; testSpiRx[3] = 0x00;
+  testSpiRx[4] = 0x00; testSpiRx[5] = 0x03;
+  testSpiRx[6] = 0x41; testSpiRx[7] = 0x0C; testSpiRx[8] = 0x1A;
+  testSpiRxLength = 14;
+  uint32_t rxId = 0;
+  bool rxExtended = true, rxRemote = true;
+  uint8_t rxData[8] = {}, rxLength = 0;
+  assert(spi.readReceiveBuffer(0, rxId, rxExtended, rxRemote, rxData, rxLength));
+  assert(rxId == 0x7E8 && !rxExtended && !rxRemote && rxLength == 3);
+  assert(rxData[0] == 0x41 && rxData[1] == 0x0C && rxData[2] == 0x1A);
+  const uint8_t readRx0Expected[] = {0x90,0,0,0,0,0,0,0,0,0,0,0,0,0, 0x05,0x2C,0x01,0x00};
+  expectTx(readRx0Expected, sizeof(readRx0Expected));
+
+  clearTx();
+  testSpiRxLength = 0;
+  assert(spi.clearReceiveInterrupt(1));
+  const uint8_t clearRx1Expected[] = {0x05,0x2C,0x02,0x00};
+  expectTx(clearRx1Expected, sizeof(clearRx1Expected));
+  clearTx();
+  assert(!spi.clearReceiveInterrupt(2));
+  assert(!spi.readReceiveBuffer(2, rxId, rxExtended, rxRemote, rxData, rxLength));
+  assert(!spi.readReceiveBuffer(0, rxId, rxExtended, rxRemote, 0, rxLength));
+  assert(testSpiTxLength == 0);
+
+  clearTx();
+  testSpiRxLength = 0;
+  testSpiRx[1] = 0; testSpiRx[2] = 0; testSpiRx[3] = 0;
+  testSpiRx[4] = 0; testSpiRx[5] = 0x09;
+  testSpiRxLength = 6;
+  assert(!spi.readReceiveBuffer(1, rxId, rxExtended, rxRemote, rxData, rxLength));
+  assert(testSpiTx[0] == 0x94);
+
   assert(testCsLowCount == testCsHighCount - 1);
   return 0;
 }

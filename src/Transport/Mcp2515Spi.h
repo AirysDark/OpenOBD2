@@ -51,6 +51,11 @@ public:
                           const uint8_t* data, uint8_t length);
   // Starts transmission for selected TX buffers; mask bits 0..2 map to TXB0..2.
   bool requestTransmit(uint8_t bufferMask);
+  // Reads RXB0 or RXB1. Returns false for invalid arguments or malformed DLC.
+  bool readReceiveBuffer(uint8_t bufferIndex, uint32_t& canId, bool& extended,
+                         bool& remote, uint8_t* data, uint8_t& length);
+  // Clears RX0IF or RX1IF in CANINTF.
+  bool clearReceiveInterrupt(uint8_t bufferIndex);
 
 private:
   uint8_t chipSelectPin_;

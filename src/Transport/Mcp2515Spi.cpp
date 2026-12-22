@@ -17,6 +17,11 @@ const uint8_t kMaxOperatingMode = 4;
 const uint8_t kCnf3Register = 0x28;
 const uint8_t kLoadTxBuffer0 = 0x31;
 const uint8_t kRtsCommand = 0x80;
+const uint8_t kReadRxBuffer0Command = 0x90;
+const uint8_t kReadRxBuffer1Command = 0x94;
+const uint8_t kCanIntfRegister = 0x2C;
+const uint8_t kCanIntfRx0If = 0x01;
+const uint8_t kCanIntfRx1If = 0x02;
 const uint8_t kMaxClassicCanDataLength = 8;
 
 struct BitTimingPreset {
@@ -174,6 +179,45 @@ uint8_t Mcp2515Spi::readStatus() {
   const uint8_t status = SPI.transfer(0x00);
   deselect();
   return status;
+}
+
+bool Mcp2515Spi::clearReceiveInterrupt(uint8_t bufferIndex) {
+  if (bufferIndex > 1) return false;
+  bitModify(kCanIntfRegister,
+            bufferIndex == 0 ? kCanIntfRx0If : kCanIntfRx1If, 0);
+  return true;
+}
+
+bool Mcp2515Spi::readReceiveBuffer(uint8_t bufferIndex, uint32_t& canId,
+                                  bool& extended, bool& remote,
+                                  uint8_t* data, uint8_t& length) {
+  if (bufferIndex > 1 || data == 0) return false;
+  uint8_t registers[13] = {};
+  select();
+  SPI.transfer(bufferIndex == 0 ? kReadRxBuffer0Command : kReadRxBuffer1Command);
+  for (uint8_t i = 0; i < sizeof(registers); ++i)
+    registers[i] = SPI.transfer(0x00);
+  deselect();
+
+  const uint8_t dlc = static_cast<uint8_t>(registers[4] & 0x0F);
+  if (dlc > kMaxClassicCanDataLength) return false;
+  const uint8_t sidl = registers[1];
+  extended = (sidl & 0x08) != 0;
+  remote = (registers[4] & 0x40) != 0;
+  if (extended) {
+    canId = (static_cast<uint32_t>(registers[0]) << 21) |
+            (static_cast<uint32_t>(sidl & 0xE0) << 13) |
+            (static_cast<uint32_t>(sidl & 0x03) << 16) |
+            (static_cast<uint32_t>(registers[2]) << 8) |
+            static_cast<uint32_t>(registers[3]);
+  } else {
+    canId = (static_cast<uint32_t>(registers[0]) << 3) |
+            static_cast<uint32_t>(sidl >> 5);
+  }
+  length = dlc;
+  for (uint8_t i = 0; i < dlc; ++i) data[i] = registers[5 + i];
+  clearReceiveInterrupt(bufferIndex);
+  return true;
 }
 
 }  // namespace openobd2
