@@ -42,14 +42,13 @@ public:
     return CAN_OK;
   }
   uint8_t checkReceive() { return testCanHasMessage ? CAN_MSGAVAIL : 0; }
-  uint8_t readMsgBuf(uint8_t* len, uint8_t* data) {
+  uint8_t readMsgBuf(unsigned long* id, uint8_t* ext, uint8_t* len, uint8_t* data) {
+    *id = testCanReceiveId;
+    *ext = testCanReceiveExtended;
     *len = testCanReceiveLength;
     for (uint8_t i = 0; i < *len && i < 8; ++i) data[i] = testCanReceiveData[i];
     testCanHasMessage = 0;
     return CAN_OK;
   }
-  unsigned long getCanId() { return testCanReceiveId; }
-  uint8_t isExtendedFrame() { return testCanReceiveExtended; }
-  uint8_t isRemoteRequest() { return testCanReceiveRemote; }
 };
 #endif
