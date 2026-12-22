@@ -15,5 +15,5 @@ bool mode01ThrottlePosition(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))
 bool mode01FuelTankLevel(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=pct(d[0]);return true;}
 bool mode01ControlModuleVoltage(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,2))return false;uint16_t v=static_cast<uint16_t>(static_cast<uint16_t>(d[0])*256U+d[1]);o=static_cast<float>(v)/1000.0f;return true;}
 bool mode01AmbientTemperature(const uint8_t* d,uint8_t n,int16_t& o){if(!has(d,n,1))return false;o=static_cast<int16_t>(d[0])-40;return true;}
-bool decodeDTC(uint8_t a,uint8_t b,char out[6]){if(!out)return false;static const char family[]={'P','C','B','U'};static const char hex[]="0123456789ABCDEF";out[0]=family[(a>>6)&3U];out[1]=static_cast<char>('0'+((a>>4)&3U));out[2]=hex[a&15U];out[3]=hex[(b>>4)&15U];out[4]=hex[b&15U];out[5]='\\0';return true;}
+bool decodeDTC(uint8_t a,uint8_t b,char out[6]){if(!out)return false;static const char family[]={'P','C','B','U'};static const char hex[]="0123456789ABCDEF";out[0]=family[(a>>6)&3U];out[1]=static_cast<char>('0'+((a>>4)&3U));out[2]=hex[a&15U];out[3]=hex[(b>>4)&15U];out[4]=hex[b&15U];out[5]='\0';return true;}
 } }
