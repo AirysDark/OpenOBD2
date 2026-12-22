@@ -153,5 +153,13 @@ int main() {
   assert(obd.readCommandedThrottleActuator(throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
   assert(obd.readRunTimeWithMILOn(milMinutes) && milMinutes == 300);
   assert(obd.readTimeSinceCodesCleared(milMinutes) && milMinutes == 300);
+  // Generic raw reader returns only PID data bytes, not the 0x41/PID response prefix.
+  uint8_t rawData[2] = {0, 0}; uint8_t rawLength = 99;
+  assert(obd.readMode01Raw(0x43, rawData, sizeof(rawData), rawLength));
+  assert(rawLength == 2 && rawData[0] == 0x00 && rawData[1] == 0xFF);
+  rawLength = 99;
+  assert(!obd.readMode01Raw(0x43, rawData, 1, rawLength) && rawLength == 0);
+  rawLength = 99;
+  assert(!obd.readMode01Raw(0xFE, rawData, sizeof(rawData), rawLength) && rawLength == 0);
   return 0;
 }
