@@ -190,12 +190,12 @@ int main() {
 
   // Timestamp gate checks sample deadlines, tolerated jitter, timer rollover,
   // and fail-closed behaviour when a sample arrives outside its timing window.
-  openobd2::SoftwareCanTiming timing;
-  assert(timing.configure(16000000U, 500000U, 750));
+  openobd2::SoftwareCanTiming sampleTiming;
+  assert(sampleTiming.configure(16000000U, 500000U, 750));
   openobd2::SoftwareCanSampler sampler;
   openobd2::SoftwareCanFrameBuffer sampled;
   const uint32_t sofTick = 0xFFFFFFF0U;
-  assert(sampler.begin(timing, sofTick, 2));
+  assert(sampler.begin(sampleTiming, sofTick, 2));
   assert(sampler.nextSampleTick() == sofTick + 24U);
   assert(sampler.acceptSample(sampler.nextSampleTick() + 1U, 0, sampled));
   assert(sampler.nextSampleTick() == sofTick + 56U);
@@ -203,8 +203,8 @@ int main() {
   assert(sampler.active());
   assert(!sampler.acceptSample(sampler.nextSampleTick() + 3U, 1, sampled));
   assert(!sampler.active());
-  assert(!sampler.begin(timing, 0, 12));
-  assert(sampler.begin(timing, 100U, 2));
+  assert(!sampler.begin(sampleTiming, 0, 12));
+  assert(sampler.begin(sampleTiming, 100U, 2));
   assert(!sampler.acceptSample(100U + 24U, 2, sampled));
   assert(!sampler.active());
 
