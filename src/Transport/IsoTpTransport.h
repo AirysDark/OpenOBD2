@@ -44,6 +44,8 @@ public:
   bool exchange(const uint8_t* request, uint8_t requestLength,
                 uint8_t* response, uint8_t responseCapacity,
                 uint8_t& responseLength, uint32_t timeoutMs) override;
+  bool setProtocol(uint8_t protocol) override;
+  bool getProtocol(uint8_t& protocol) const override;
 private:
   ICanDriver& can_;
   IsoTpConfig config_;
