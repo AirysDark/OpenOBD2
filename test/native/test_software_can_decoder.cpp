@@ -105,6 +105,25 @@ int main() {
     }
   }
 
+  // The streaming buffer ignores recessive idle, collects a complete
+  // frame supplied by the caller's timing layer, and resets after completion.
+  openobd2::SoftwareCanFrameBuffer rx;
+  for (uint8_t i = 0; i < 12; ++i) assert(rx.pushBit(1));
+  for (uint16_t i = 0; i < rawCount; ++i) assert(rx.pushBit(raw[i]));
+  assert(rx.isCapturing() && rx.bitCount() == rawCount);
+  assert(rx.finishFrame(frame));
+  assert(!rx.isCapturing() && rx.bitCount() == 0);
+  assert(frame.id == 0x7E8 && frame.length == 2);
+
+  // A capture overflow is latched and rejected rather than writing past the
+  // fixed buffer; reset allows a fresh capture.
+  for (uint16_t i = 0; i < openobd2::SoftwareCanFrameBuffer::kCapacity; ++i)
+    assert(rx.pushBit(i == 0 ? 0 : 1));
+  assert(!rx.pushBit(0));
+  assert(rx.overflowed());
+  assert(!rx.finishFrame(frame));
+  assert(!rx.isCapturing() && !rx.overflowed());
+
   // CRC corruption and malformed EOF must both be rejected.
   bits[bitCount - 1] ^= 1U;
   assert(!SoftwareCanDecoder::decodeStandardFrame(bits, bitCount, frame));
