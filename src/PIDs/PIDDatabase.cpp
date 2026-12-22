@@ -36,7 +36,11 @@ const PIDDescriptor pids[] = {
   {1,0x42,2,"Control module voltage","V"},
   {1,0x43,2,"Absolute load value","%"},
   {1,0x44,2,"Commanded equivalence ratio","ratio"},
-  {1,0x46,1,"Ambient air temperature","degC"}
+  {1,0x45,1,"Relative throttle position","%"},
+  {1,0x46,1,"Ambient air temperature","degC"},
+  {1,0x4D,2,"Time run with MIL on","min"},
+  {1,0x4E,2,"Time since diagnostic trouble codes cleared","min"},
+  {1,0x4C,1,"Commanded throttle actuator","%"}
 };
 const uint8_t count=static_cast<uint8_t>(sizeof(pids)/sizeof(pids[0]));
 }
