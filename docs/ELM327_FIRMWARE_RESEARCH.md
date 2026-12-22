@@ -46,7 +46,33 @@ Useful references:
 
 The replacement firmware is hardware-specific PIC firmware. The .NET EDIABAS interpreter itself is not a direct Arduino library.
 
-## 4. Architecture findings
+## 4. Source-level inspection: Deep OBD replacement firmware
+
+I retrieved and inspected these files from `uholeschak/ediabaslib`:
+
+- `EdiabasLib/CanAdapterElm/CanAdapterElm.X/main.c` (141 KB)
+- `EdiabasLib/CanAdapterElm/CanAdapterElm.X/can.c`
+- `EdiabasLib/CanAdapterElm/CanAdapterElm.X/can.h`
+- `EdiabasLib/CanAdapterElm/CanAdapterElm.X/ELM327V15.X/ELM327V15.asm`
+- `EdiabasLib/CanAdapterElm/Bluetooth/spp_uart/handle_at_command.c`
+
+### What these files do
+
+**`main.c`** is the main PIC18F25K80 firmware source. Its header explicitly requires Microchip XC8 PRO edition version 1.33 because timing depends on generated code. It includes PIC register headers, configuration fuses and adapter-specific pin mappings. It contains substantial state for CAN protocol selection, K-Line baud/parity/timing and TP 2.0 support. It is tightly coupled to PIC peripherals and precise timing, so it is a reference for behaviour and architecture, not portable Arduino source.
+
+**`can.c` / `can.h`** configure the PIC's built-in ECAN peripheral directly: controller mode, acceptance masks/filters, bit timing and CAN message buffers. This is not MCP2515 code and cannot be moved to an Arduino unchanged. The reusable idea is to keep CAN frame operations behind an interface and let the platform driver own filters, bit timing, transmit and receive.
+
+**`ELM327V15.asm`** is an assembly implementation labelled for PIC18F25K80. It contains processor-specific register/interrupt logic and firmware behaviour, but is not a portable C++ command interpreter. The repository also contains an `ELM327V23.asm` variant. Treat these as third-party firmware; OpenOBD2 should not incorporate their code without verifying the exact license and redistribution permissions.
+
+**`Bluetooth/spp_uart/handle_at_command.c`** is not the vehicle-side ELM command parser. Its header identifies it as Cambridge Silicon Radio BlueLab 4.1 code and its includes use CSR-specific APIs such as `<stream.h>`, `<sink.h>` and `<ps.h>`. It manages Bluetooth-module AT commands (baud rate and module configuration), not the ELM327 command set sent by a diagnostic client. Its copyright/license constraints make it unsuitable for copying into this project.
+
+### Verified architectural lesson
+
+Deep OBD's firmware contains multiple protocol engines in one PIC firmware image, including a CAN controller driver and K-Line signal handling. That is more extensive than a simple ELM command parser. For OpenOBD2, port public protocol behaviour cleanly into separate layers: (1) text/AT command parsing; (2) OBD service validation and response formatting; (3) ISO-TP over CAN; (4) board-specific CAN controller driver; and (5) a separate K-Line physical driver and protocol state machine if required.
+
+The current OpenOBD2 interpreter is intentionally much smaller and should not be described as equivalent to the Deep OBD firmware.
+
+## 5. Architecture findings
 
 An ELM-like device has at least four distinct layers:
 
@@ -57,7 +83,7 @@ An ELM-like device has at least four distinct layers:
 
 OpenOBD2 already separates the high-level OBD request/decoder API from its transport abstraction. The ELM-compatible command interpreter should sit above that API and must not include board register code.
 
-## 5. Porting and license rules
+## 6. Porting and license rules
 
 - The original Elm Electronics ELM327 firmware is proprietary; independent implementations must not be described as original ELM firmware.
 - Repository availability does not itself grant permission to copy or redistribute code. Confirm each repository's explicit license before transplanting code.
@@ -65,6 +91,6 @@ OpenOBD2 already separates the high-level OBD request/decoder API from its trans
 - PIC-specific register names, interrupt handlers, timing loops, ADC/comparator setup, pin mappings and compiler intrinsics must not be copied into the hardware-independent layer.
 - Build a host-testable command parser first, then connect it to the existing `IDiagnosticTransport` abstraction. Only after that should board-specific CAN/K-Line physical drivers be added.
 
-## 6. Current OpenOBD2 status and next inspection
+## 7. Current OpenOBD2 status and next inspection
 
 OpenOBD2 currently has a hardware-independent `IDiagnosticTransport` interface and Mode 01 PID decoders. The next implementation stage is a text command interpreter with a deliberately small, testable subset of ELM-style commands. Initial AT support is compatibility-oriented, not a claim of complete ELM327 conformance. Real vehicle communication remains dependent on a verified transport and electrically safe interface.
