@@ -142,7 +142,9 @@ int main() {
   testSpiRxLength = 0;
   assert(!spi.waitForMode(openobd2::Mcp2515Spi::MODE_CONFIGURATION, 3));
   assert(testMillis == 203);
+  clearTx();
   assert(!spi.waitForMode(5, 10));
+  assert(testSpiTxLength == 0);
 
   assert(!spi.requestMode(5));
   assert(testSpiTxLength == 0);
