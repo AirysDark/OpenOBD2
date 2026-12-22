@@ -18,12 +18,14 @@ public:
       case 0x2D: r[2] = 0x90; return true;
       case 0x2E: r[2] = 64; return true;
       case 0x33: r[2] = 100; return true;
+      case 0x45: r[2] = 0x80; return true;
+      case 0x4C: r[2] = 0xFF; return true;
       case 0x43: if (cap < 4) return false; r[2] = 0x00; r[3] = 0xFF; len = 4; return true;
       case 0x44: if (cap < 4) return false; r[2] = 0x80; r[3] = 0x00; len = 4; return true;
       case 0x0E: r[2] = 128; return true;
       case 0x2F: r[2] = 128; return true;
       case 0x46: r[2] = 60; return true;
-      case 0x1F: case 0x21: case 0x31: case 0x32:
+      case 0x1F: case 0x21: case 0x31: case 0x32: case 0x4D: case 0x4E:
         if (cap < 4) return false;
         if (q[1] == 0x32) { r[2] = 0x80; r[3] = 0x00; }
         else { r[2] = 0x01; r[3] = 0x2C; }
@@ -64,6 +66,17 @@ int main() {
   assert(openobd2::Decoder::mode01AmbientTemperature(a60, 1, ambient));
   assert(ambient == 20);
   assert(openobd2::findPID(1, 0x43)); assert(openobd2::findPID(1, 0x44));
+  assert(openobd2::findPID(1, 0x45)); assert(openobd2::findPID(1, 0x4C));
+  assert(openobd2::findPID(1, 0x4D)); assert(openobd2::findPID(1, 0x4E));
+  float throttlePercent = 0.0f;
+  const uint8_t throttleHalf[] = {0x80};
+  assert(openobd2::Decoder::mode01RelativeThrottlePosition(throttleHalf, 1, throttlePercent) && std::fabs(throttlePercent - (128.0f * 100.0f / 255.0f)) < 0.001f);
+  assert(openobd2::Decoder::mode01CommandedThrottleActuator(load100, 1, throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
+  assert(!openobd2::Decoder::mode01RelativeThrottlePosition(throttleHalf, 0, throttlePercent));
+  uint16_t milMinutes = 0;
+  assert(openobd2::Decoder::mode01RunTimeWithMILOn(wordData, 2, milMinutes) && milMinutes == 300);
+  assert(openobd2::Decoder::mode01TimeSinceCodesCleared(wordData, 2, milMinutes) && milMinutes == 300);
+  assert(!openobd2::Decoder::mode01TimeSinceCodesCleared(wordData, 1, milMinutes));
   const uint8_t load100[] = {0x00, 0xFF}; float translated = 0.0f;
   assert(openobd2::Decoder::mode01AbsoluteLoad(load100, 2, translated) && std::fabs(translated - 100.0f) < 0.001f);
   assert(!openobd2::Decoder::mode01AbsoluteLoad(load100, 1, translated));
@@ -134,5 +147,9 @@ int main() {
   assert(obd.readEvapSystemVaporPressure(evapPressure) && std::fabs(evapPressure) < 0.001f);
   assert(obd.readAbsoluteLoad(translated) && std::fabs(translated - 100.0f) < 0.001f);
   assert(obd.readCommandedEquivalenceRatio(translated) && std::fabs(translated - 1.0f) < 0.001f);
+  assert(obd.readRelativeThrottlePosition(throttlePercent) && std::fabs(throttlePercent - (128.0f * 100.0f / 255.0f)) < 0.001f);
+  assert(obd.readCommandedThrottleActuator(throttlePercent) && std::fabs(throttlePercent - 100.0f) < 0.001f);
+  assert(obd.readRunTimeWithMILOn(milMinutes) && milMinutes == 300);
+  assert(obd.readTimeSinceCodesCleared(milMinutes) && milMinutes == 300);
   return 0;
 }
