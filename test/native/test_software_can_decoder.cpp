@@ -208,5 +208,22 @@ int main() {
   assert(!sampler.acceptSample(100U + 24U, 2, sampled));
   assert(!sampler.active());
 
+  // End-to-end synthetic replay: timestamped samples pass through the
+  // sampler into the frame collector, then decode as a standard CAN frame.
+  const uint16_t replayBits = makeFrame(bits, 0x7E8, 2, payload);
+  const uint16_t replayRawCount = stuffAndAppendTrailer(bits, replayBits, raw, true);
+  openobd2::SoftwareCanSampler replaySampler;
+  openobd2::SoftwareCanFrameBuffer replayBuffer;
+  const uint32_t replaySof = 1000U;
+  assert(replaySampler.begin(sampleTiming, replaySof, 2));
+  uint32_t sampleTick = replaySof + sampleTiming.sampleTicks();
+  for (uint16_t i = 0; i < replayRawCount; ++i) {
+    assert(replaySampler.acceptSample(sampleTick, raw[i], replayBuffer));
+    sampleTick += sampleTiming.bitTicks();
+  }
+  assert(replayBuffer.finishFrame(frame));
+  assert(frame.id == 0x7E8 && frame.length == 2);
+  assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
+
   std::cout << "OpenOBD2 software CAN decoder tests passed\n";
 }
