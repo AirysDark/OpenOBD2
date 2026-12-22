@@ -1,0 +1,8 @@
+#include "PIDDatabase.h"
+namespace openobd2 { namespace {
+const PIDDescriptor pids[]={{1,0x04,1,"Calculated engine load","%"},{1,0x05,1,"Engine coolant temperature","degC"},{1,0x0B,1,"Intake manifold absolute pressure","kPa"},{1,0x0C,2,"Engine speed","rpm"},{1,0x0D,1,"Vehicle speed","km/h"},{1,0x0F,1,"Intake air temperature","degC"},{1,0x10,2,"Mass air flow","g/s"},{1,0x11,1,"Throttle position","%"},{1,0x42,2,"Control module voltage","V"}};
+const uint8_t count=static_cast<uint8_t>(sizeof(pids)/sizeof(pids[0]));
+}
+const PIDDescriptor* findPID(uint8_t mode,uint8_t pid){for(uint8_t i=0;i<count;++i)if(pids[i].mode==mode&&pids[i].pid==pid)return &pids[i];return 0;}
+uint8_t pidCount(){return count;}
+}
