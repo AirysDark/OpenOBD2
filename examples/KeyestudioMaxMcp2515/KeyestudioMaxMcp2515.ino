@@ -1,9 +1,9 @@
 /*
-  OpenOBD2 on a Keyestudio MAX / Mega 2560-compatible board with an MCP2515
+  OpenOBD2 on a Keyestudio MAX KS0500/KS0501 (ATmega328P / Uno-compatible board) with an MCP2515
   CAN controller module.
 
   Hardware assumptions for this example:
-  - Mega-compatible SPI: SCK=52, MISO=50, MOSI=51.
+  - Uno-compatible SPI: SCK=D13, MISO=D12, MOSI=D11.
   - MCP2515 CS is wired to D10 (change CAN_CS_PIN if needed).
   - MCP2515 crystal is 16 MHz (change CAN_OSCILLATOR_HZ if it is 8 MHz).
   - OBD-II CAN bus is 500 kbit/s.
