@@ -96,7 +96,7 @@ bool ELMCommandInterpreter::processLine(const char* line, char* output, size_t c
 bool ELMCommandInterpreter::executeAT(const char* command, char* output, size_t capacity) {
   if (equalsIgnoreCase(command, "ATZ")) {
     reset();
-    copyText(output, capacity, "ELM327 v1.5");
+    copyText(output, capacity, "OpenOBD2 v0.1");
   } else if (equalsIgnoreCase(command, "ATI")) {
     copyText(output, capacity, "OpenOBD2 ELM-compatible interpreter");
   } else if (equalsIgnoreCase(command, "ATE0")) { echo_ = false; copyText(output, capacity, "OK"); }
