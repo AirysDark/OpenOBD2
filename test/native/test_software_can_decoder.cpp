@@ -124,6 +124,22 @@ int main() {
         assert(frame.id == ids[idIndex] && frame.length == dlc);
         for (uint8_t i = 0; i < dlc; ++i)
           assert(frame.data[i] == data[i]);
+
+        // Exercise incremental boundary detection across every DLC, ID and
+        // ACK-slot value, including frames with stuff bits near CRC/trailer.
+        openobd2::SoftwareCanStreamParser parser;
+        openobd2::SoftwareCanStreamParser::Result parseResult =
+            openobd2::SoftwareCanStreamParser::Incomplete;
+        for (uint16_t rawIndex = 0; rawIndex < generatedRawCount; ++rawIndex) {
+          parseResult = parser.pushBit(raw[rawIndex], frame);
+          if (rawIndex + 1U < generatedRawCount)
+            assert(parseResult == openobd2::SoftwareCanStreamParser::Incomplete);
+        }
+        assert(parseResult == openobd2::SoftwareCanStreamParser::FrameReady);
+        assert(!parser.active());
+        assert(frame.id == ids[idIndex] && frame.length == dlc);
+        for (uint8_t i = 0; i < dlc; ++i)
+          assert(frame.data[i] == data[i]);
       }
     }
   }
