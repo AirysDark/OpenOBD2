@@ -43,6 +43,30 @@ Status OpenOBD2::request(uint8_t mode, uint8_t pid, const uint8_t* extra,
   return Status::Ok;
 }
 
+bool OpenOBD2::readSupportedPidBitmap(uint8_t basePid, uint8_t bitmap[4],
+                                      uint32_t timeoutMs) {
+  if (!bitmap || basePid > 0xC0 || (basePid & 0x1FU) != 0) return false;
+  uint8_t response[8];
+  uint8_t responseLength = 0;
+  if (request(0x01, basePid, 0, 0, response, sizeof(response),
+              responseLength, timeoutMs) != Status::Ok || responseLength < 6) {
+    return false;
+  }
+  for (uint8_t i = 0; i < 4; ++i) bitmap[i] = response[i + 2];
+  return true;
+}
+
+bool OpenOBD2::isPidSupported(uint8_t pid, bool& supported, uint32_t timeoutMs) {
+  supported = false;
+  if (pid == 0 || pid > 0xE0) return false;
+  const uint8_t basePid = static_cast<uint8_t>(((pid - 1U) / 0x20U) * 0x20U);
+  uint8_t bitmap[4];
+  if (!readSupportedPidBitmap(basePid, bitmap, timeoutMs)) return false;
+  const uint8_t offset = static_cast<uint8_t>(pid - basePid - 1U);
+  supported = (bitmap[offset / 8U] & static_cast<uint8_t>(0x80U >> (offset % 8U))) != 0;
+  return true;
+}
+
 bool OpenOBD2::readMode01(uint8_t pid, uint8_t* data, uint8_t requiredBytes,
                           uint32_t timeoutMs) {
   if (!data) return false;
