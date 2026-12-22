@@ -32,5 +32,32 @@ public:
                                      uint16_t rawCount, CanFrame& frame);
 };
 
+};
+
+// Fixed-capacity collector for a timing layer that already supplies one
+// sampled logic bit at a time. It detects SOF and buffers through EOF, but
+// deliberately does not implement GPIO timing or infer the EOF boundary.
+// The caller must call finishFrame() exactly at the frame boundary.
+class SoftwareCanFrameBuffer {
+public:
+  static const uint16_t kCapacity = 128;
+
+  SoftwareCanFrameBuffer();
+  void reset();
+  // Recessive idle bits are ignored until a dominant SOF is seen. Returns
+  // false for an invalid bit or a frame-buffer overflow.
+  bool pushBit(uint8_t bit);
+  bool finishFrame(CanFrame& frame);
+  bool isCapturing() const { return capturing_; }
+  bool overflowed() const { return overflowed_; }
+  uint16_t bitCount() const { return count_; }
+
+private:
+  uint8_t bits_[kCapacity];
+  uint16_t count_;
+  bool capturing_;
+  bool overflowed_;
+};
+
 }  // namespace openobd2
 #endif
