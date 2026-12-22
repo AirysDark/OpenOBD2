@@ -4,47 +4,83 @@
 
 class FakeCan : public openobd2::ICanDriver {
 public:
-  bool sent = false;
+  openobd2::CanFrame queue[8] = {};
+  uint8_t queued = 0;
+  uint8_t readIndex = 0;
   uint32_t now = 0;
-  uint8_t receiveIndex = 0;
+  uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
+
+  void enqueue(uint32_t id, const uint8_t* bytes, uint8_t length) {
+    assert(queued < 8);
+    openobd2::CanFrame& frame = queue[queued++];
+    frame = {};
+    frame.id = id;
+    frame.length = 8;
+    for (uint8_t i = 0; i < length && i < 8; ++i) frame.data[i] = bytes[i];
+  }
+
   bool send(const openobd2::CanFrame& frame) override {
     assert(frame.id == 0x7DF);
     assert(frame.length == 8);
-    assert(frame.data[0] == 2);
-    assert(frame.data[1] == 1);
-    assert(frame.data[2] == 0x0C);
-    sent = true;
+    const uint8_t pciType = frame.data[0] >> 4U;
+    if (pciType == 0) {
+      assert(frame.data[0] == 2);
+      assert(frame.data[1] == 1);
+      assert(frame.data[2] == 0x0C);
+      const uint8_t response[] = {4, 0x41, 0x0C, 0x1A, 0xF8};
+      enqueue(0x7E8, response, sizeof(response));
+    } else if (pciType == 1) {
+      // An unrelated CAN node must not be allowed to provide flow control.
+      const uint8_t unrelatedFc[] = {0x30, 0, 0};
+      const uint8_t validFc[] = {0x30, 0, 0};
+      enqueue(0x123, unrelatedFc, sizeof(unrelatedFc));
+      enqueue(0x7E8, validFc, sizeof(validFc));
+    } else if (pciType == 2) {
+      ++sentConsecutiveFrames;
+      const uint8_t response[] = {4, 0x41, 0x0C, 0x1A, 0xF8};
+      enqueue(0x7E8, response, sizeof(response));
+    }
     return true;
   }
+
   bool receive(openobd2::CanFrame& frame, uint32_t timeoutMs) override {
     (void)timeoutMs;
-    if (!sent || receiveIndex++) return false;
-    frame = {};
-    frame.id = 0x7E8;
-    frame.length = 8;
-    frame.data[0] = 4;
-    frame.data[1] = 0x41;
-    frame.data[2] = 0x0C;
-    frame.data[3] = 0x1A;
-    frame.data[4] = 0xF8;
+    if (readIndex >= queued) return false;
+    frame = queue[readIndex++];
     return true;
   }
+
   uint32_t millis() const override { return now; }
   void delayMs(uint8_t ms) override { now += ms; }
 };
 
 int main() {
-  FakeCan can;
-  openobd2::IsoTpTransport transport(can);
-  const uint8_t request[] = {0x01, 0x0C};
-  uint8_t response[8] = {};
-  uint8_t responseLength = 0;
-  assert(transport.exchange(request, sizeof(request), response,
-                            sizeof(response), responseLength, 100));
-  assert(responseLength == 4);
-  assert(response[0] == 0x41 && response[1] == 0x0C);
-  assert(response[2] == 0x1A && response[3] == 0xF8);
+  {
+    FakeCan can;
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {0x01, 0x0C};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(transport.exchange(request, sizeof(request), response,
+                              sizeof(response), responseLength, 100));
+    assert(responseLength == 4);
+    assert(response[0] == 0x41 && response[1] == 0x0C);
+    assert(response[2] == 0x1A && response[3] == 0xF8);
+  }
+
+  {
+    FakeCan can;
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    assert(transport.exchange(request, sizeof(request), response,
+                              sizeof(response), responseLength, 100));
+    assert(can.sentConsecutiveFrames == 1);
+    assert(responseLength == 4);
+    assert(response[0] == 0x41 && response[1] == 0x0C);
+  }
   return 0;
 }
