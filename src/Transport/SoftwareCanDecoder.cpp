@@ -177,4 +177,56 @@ bool SoftwareCanFrameBuffer::finishFrame(CanFrame& frame) {
   return valid;
 }
 
+
+SoftwareCanStreamParser::SoftwareCanStreamParser() { reset(); }
+
+void SoftwareCanStreamParser::reset() {
+  rawCount_ = 0; fieldCount_ = 0; targetCount_ = 0;
+  previous_ = 2; run_ = 0; trailerCount_ = 0;
+  capturing_ = false; expectingStuff_ = false; inTrailer_ = false;
+}
+
+SoftwareCanStreamParser::Result SoftwareCanStreamParser::pushBit(
+    uint8_t bit, CanFrame& frame) {
+  if (bit > 1) { reset(); return Invalid; }
+  if (!capturing_) {
+    if (bit == 1) return Incomplete;
+    capturing_ = true;
+  }
+  if (rawCount_ >= sizeof(rawBits_)) { reset(); return Invalid; }
+  rawBits_[rawCount_++] = bit;
+
+  if (inTrailer_) {
+    if (++trailerCount_ < 10) return Incomplete;
+    const bool valid = SoftwareCanDecoder::decodeRawStandardFrame(
+        rawBits_, rawCount_, frame);
+    reset();
+    return valid ? FrameReady : Invalid;
+  }
+  if (expectingStuff_) {
+    if (bit == previous_) { reset(); return Invalid; }
+    previous_ = bit; run_ = 1; expectingStuff_ = false;
+    if (targetCount_ && fieldCount_ == targetCount_) inTrailer_ = true;
+    return Incomplete;
+  }
+  if (fieldCount_ >= sizeof(fieldBits_)) { reset(); return Invalid; }
+  fieldBits_[fieldCount_++] = bit;
+  if (bit == previous_) { if (run_ < 6) ++run_; }
+  else { previous_ = bit; run_ = 1; }
+
+  if (fieldCount_ == 19) {
+    if (fieldBits_[12] || fieldBits_[13] || fieldBits_[14]) {
+      reset(); return Invalid;
+    }
+    uint8_t dlc = 0;
+    for (uint8_t i = 15; i <= 18; ++i)
+      dlc = static_cast<uint8_t>((dlc << 1) | fieldBits_[i]);
+    if (dlc > 8) { reset(); return Invalid; }
+    targetCount_ = static_cast<uint16_t>(34U + dlc * 8U);
+  }
+  if (run_ == 5) expectingStuff_ = true;
+  else if (targetCount_ && fieldCount_ == targetCount_) inTrailer_ = true;
+  return Incomplete;
+}
+
 }  // namespace openobd2
