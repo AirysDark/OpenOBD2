@@ -14,6 +14,10 @@ public:
     if (q[1] == 0x03 || (q[1] >= 0x14 && q[1] <= 0x1B)) { if (cap < 4) return false; r[2] = q[1] == 0x03 ? 0x01 : (q[1] == 0x14 ? 0x64 : (q[1] == 0x15 ? 0x32 : (q[1] == 0x16 ? 0x40 : (q[1] == 0x17 ? 0x50 : (q[1] == 0x18 ? 0x60 : (q[1] == 0x19 ? 0x70 : (q[1] == 0x1A ? 0x80 : 0x90))))))); r[3] = q[1] == 0x03 ? 0x03 : (q[1] == 0x1B ? 0x90 : 0x80); len = 4; return true; }
     switch (q[1]) {
       case 0x0A: r[2] = 50; return true;
+      case 0x2C: r[2] = 128; return true;
+      case 0x2D: r[2] = 0x90; return true;
+      case 0x2E: r[2] = 64; return true;
+      case 0x33: r[2] = 100; return true;
       case 0x0E: r[2] = 128; return true;
       case 0x2F: r[2] = 128; return true;
       case 0x46: r[2] = 60; return true;
@@ -56,7 +60,7 @@ int main() {
   assert(openobd2::Decoder::mode01AmbientTemperature(a60, 1, ambient));
   assert(ambient == 20);
   assert(openobd2::findPID(1, 0x03)); assert(openobd2::findPID(1, 0x14)); assert(openobd2::findPID(1, 0x15)); assert(openobd2::findPID(1, 0x16)); assert(openobd2::findPID(1, 0x17)); assert(openobd2::findPID(1, 0x18)); assert(openobd2::findPID(1, 0x19)); assert(openobd2::findPID(1, 0x1A)); assert(openobd2::findPID(1, 0x1B)); assert(openobd2::findPID(1, 0x0A)); assert(openobd2::findPID(1, 0x0E));
-  assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x46));
+  assert(openobd2::findPID(1, 0x2C)); assert(openobd2::findPID(1, 0x2D)); assert(openobd2::findPID(1, 0x2E)); assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x33)); assert(openobd2::findPID(1, 0x46));
   PidFake fake;
   openobd2::OpenOBD2 obd(fake);
   assert(obd.readFuelSystemStatus(bank1, bank2));
@@ -86,6 +90,17 @@ int main() {
   assert(obd.readOxygenSensor8(oxygen));
   assert(std::fabs(oxygen.voltage - 0.72f) < 0.001f);
   assert(std::fabs(oxygen.shortTermFuelTrimPercent - (16.0f * 100.0f / 128.0f)) < 0.001f);
+  float egr = 0;
+  assert(openobd2::Decoder::mode01CommandedEgr(a128, 1, egr) && std::fabs(egr - (128.0f * 100.0f / 255.0f)) < 0.001f);
+  const uint8_t egrErrorByte[] = {0x90};
+  assert(openobd2::Decoder::mode01EgrError(egrErrorByte, 1, egr) && std::fabs(egr - 12.5f) < 0.001f);
+  uint8_t baro = 0;
+  assert(openobd2::Decoder::mode01BarometricPressure(a128, 1, baro) && baro == 128);
+  assert(!openobd2::Decoder::mode01BarometricPressure(a128, 0, baro));
+  assert(obd.readCommandedEgr(egr) && std::fabs(egr - (128.0f * 100.0f / 255.0f)) < 0.001f);
+  assert(obd.readEgrError(egr) && std::fabs(egr - 12.5f) < 0.001f);
+  assert(obd.readCommandedEvaporativePurge(egr) && std::fabs(egr - (64.0f * 100.0f / 255.0f)) < 0.001f);
+  assert(obd.readBarometricPressure(baro) && baro == 100);
   assert(obd.readFuelPressure(fuelPressure) && fuelPressure == 150);
   assert(obd.readTimingAdvance(timing) && std::fabs(timing) < 0.001f);
   assert(obd.readFuelTankLevel(tank) && std::fabs(tank - (128.0f * 100.0f / 255.0f)) < 0.001f);
