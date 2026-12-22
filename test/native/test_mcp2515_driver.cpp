@@ -3,6 +3,7 @@
 #include "Transport/Mcp2515CanDriver.h"
 
 uint32_t testNow = 0;
+uint32_t testDelayedUs = 0;
 uint8_t testCanBeginMode = 255;
 uint8_t testCanBeginBitrate = 0;
 uint8_t testCanBeginClock = 255;
@@ -21,6 +22,7 @@ uint8_t testCanCsPin = 255;
 
 uint32_t millis() { return testNow; }
 void delay(uint32_t durationMs) { testNow += durationMs; }
+void delayMicroseconds(uint32_t durationUs) { testDelayedUs += durationUs; }
 
 int main() {
   openobd2::Mcp2515CanDriver driver(10, 16000000UL, 500);
@@ -30,6 +32,9 @@ int main() {
   assert(testCanBeginBitrate == CAN_500KBPS);
   assert(testCanBeginClock == MCP_16MHZ);
   assert(testCanMode == MCP_NORMAL);
+
+  driver.delayUs(700);
+  assert(testDelayedUs == 700);
 
   openobd2::CanFrame tx = {};
   tx.id = 0x7DF;
