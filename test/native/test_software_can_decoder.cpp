@@ -105,12 +105,18 @@ int main() {
     }
   }
 
+  // Rebuild the original sample frame because the exhaustive loop above
+  // reuses the raw-bit scratch buffer for its final generated frame.
+  const uint16_t bufferFrameBits = makeFrame(bits, 0x7E8, 2, payload);
+  const uint16_t bufferFrameRaw = stuffAndAppendTrailer(
+      bits, bufferFrameBits, raw, true);
+
   // The streaming buffer ignores recessive idle, collects a complete
   // frame supplied by the caller's timing layer, and resets after completion.
   openobd2::SoftwareCanFrameBuffer rx;
   for (uint8_t i = 0; i < 12; ++i) assert(rx.pushBit(1));
-  for (uint16_t i = 0; i < rawCount; ++i) assert(rx.pushBit(raw[i]));
-  assert(rx.isCapturing() && rx.bitCount() == rawCount);
+  for (uint16_t i = 0; i < bufferFrameRaw; ++i) assert(rx.pushBit(raw[i]));
+  assert(rx.isCapturing() && rx.bitCount() == bufferFrameRaw);
   assert(rx.finishFrame(frame));
   assert(!rx.isCapturing() && rx.bitCount() == 0);
   assert(frame.id == 0x7E8 && frame.length == 2);
