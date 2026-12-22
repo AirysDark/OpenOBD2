@@ -26,6 +26,10 @@ jobs:
         run: ./elm_interpreter_tests
 
 
+      - name: Compile software CAN decoder tests
+        run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/Transport/SoftwareCanDecoder.cpp test/native/test_software_can_decoder.cpp -o software_can_decoder_tests
+      - name: Run software CAN decoder tests
+        run: ./software_can_decoder_tests
       - name: Compile standalone MCP2515 driver translation unit
         run: g++ -std=c++11 -Wall -Wextra -Werror -Itest/stubs -Isrc -c src/Transport/Mcp2515CanDriver.cpp -o mcp2515_driver.o
       - name: Compile MCP2515 SPI primitive tests
