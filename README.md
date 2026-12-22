@@ -80,7 +80,7 @@ The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTr
 
 ## Latest translation milestone
 
-Mode 01 PID `0x1B` now exposes legacy narrowband oxygen sensor 8 through `readOxygenSensor8()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage. PIDs `0x14`–`0x1B` are now covered by the public oxygen-sensor readers. This extends software translation only and does not alter the CAN controller hardware requirement.
+Mode 01 PID `0x1B` now exposes legacy narrowband oxygen sensor 8 through `readOxygenSensor8()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage, including a non-zero trim sample (`0x90` → 12.5%). PIDs `0x14`–`0x1B` are now covered by the public oxygen-sensor readers. This extends software translation only and does not alter the CAN controller hardware requirement.
 
 
 Mode 01 PIDs `0x14`, `0x15`, and `0x16` now expose oxygen sensors 1, 2, and 3 through `readOxygenSensor1()`, `readOxygenSensor2()`, and `readOxygenSensor3()`, returning an `OxygenSensorReading` containing voltage and short-term fuel trim. Both use the same standards-based conversion. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, 0.25 V, and 0.32 V sample readings, zero trim, truncated input at the shared decoder, PID metadata, and the public API path. These are the first three legacy narrowband sensor records; wide-range sensor PIDs and the remaining sensor records are not yet exposed by typed public readers.
