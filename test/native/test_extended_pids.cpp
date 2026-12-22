@@ -21,7 +21,7 @@ public:
       case 0x0E: r[2] = 128; return true;
       case 0x2F: r[2] = 128; return true;
       case 0x46: r[2] = 60; return true;
-      case 0x1F: case 0x21: case 0x31:
+      case 0x1F: case 0x21: case 0x31: case 0x32:
         if (cap < 4) return false;
         r[2] = 0x01; r[3] = 0x2C; len = 4; return true;
       default: return false;
@@ -111,9 +111,15 @@ int main() {
   assert(openobd2::Decoder::mode01DistanceWithMILOn(wordData, 2, value) && value == 300);
   assert(openobd2::Decoder::mode01DistanceSinceCodesCleared(wordData, 2, value) && value == 300);
   assert(!openobd2::Decoder::mode01RunTimeSinceEngineStart(wordData, 1, value));
-  assert(openobd2::findPID(1, 0x1F)); assert(openobd2::findPID(1, 0x21)); assert(openobd2::findPID(1, 0x31));
+  assert(openobd2::findPID(1, 0x1F)); assert(openobd2::findPID(1, 0x21)); assert(openobd2::findPID(1, 0x31)); assert(openobd2::findPID(1, 0x32));
   assert(obd.readRunTimeSinceEngineStart(value) && value == 300);
   assert(obd.readDistanceWithMILOn(value) && value == 300);
   assert(obd.readDistanceSinceCodesCleared(value) && value == 300);
+  const uint8_t evapZero[] = {0x80, 0x00}; float evapPressure = 99.0f;
+  assert(openobd2::Decoder::mode01EvapSystemVaporPressure(evapZero, 2, evapPressure) && std::fabs(evapPressure) < 0.001f);
+  const uint8_t evapNegative[] = {0x7F, 0xFF};
+  assert(openobd2::Decoder::mode01EvapSystemVaporPressure(evapNegative, 2, evapPressure) && std::fabs(evapPressure + 0.25f) < 0.001f);
+  assert(!openobd2::Decoder::mode01EvapSystemVaporPressure(evapZero, 1, evapPressure));
+  assert(obd.readEvapSystemVaporPressure(evapPressure) && std::fabs(evapPressure) < 0.001f);
   return 0;
 }
