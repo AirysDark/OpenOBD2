@@ -194,6 +194,8 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+
+- Expanded software CAN decoder regression coverage across every classic-CAN DLC from 0 through 8, boundary standard identifiers (0x000 and 0x7FF) plus the OBD response ID 0x7E8, varied payload bytes, and both dominant/recessive ACK-slot values. These are generated-bitstream tests; they do not validate real-time GPIO sampling or electrical connection to a vehicle.
 - Added `isRegisteredPidSupported(pid, supported)` to combine local Mode 01 decoder registration with the ECU's Mode 01 support bitmap. Native fake-transport tests cover a supported registered PID, a registered-but-not-advertised PID, and an unregistered PID. This is ECU-advertisement logic tested with simulated responses, not a live-vehicle test.
 - Hardened `readSupportedPidBitmap()` so its four-byte output is cleared before validation or transport, preventing callers from accidentally using stale support bits after an invalid range or failed request. Native tests cover failed transport and invalid base-PID handling.
 - Fixed the PID metadata table after the indexed-enumeration regression test exposed a duplicate `0x4D` entry and incorrect ordering around `0x4C`. The table now contains one descriptor per PID in ascending order, so `pidAt(i)` and `findPID(mode, pid)` resolve to the same descriptor.
