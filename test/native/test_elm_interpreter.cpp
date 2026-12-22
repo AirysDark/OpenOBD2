@@ -38,7 +38,7 @@ int main() {
   assert(elm.processLine("03", out, sizeof(out)));
   assert(std::strstr(out, "43") != nullptr);
   assert(elm.processLine("ATZ", out, sizeof(out)));
-  assert(std::strstr(out, "ELM327 v1.5") != nullptr);
+  assert(std::strstr(out, "OpenOBD2 v0.1") != nullptr);
   assert(elm.processLine("INVALID", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
   std::cout << "ELM interpreter tests passed\n";
