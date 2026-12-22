@@ -63,6 +63,7 @@ Public reader methods and decoders currently cover:
 | `0x11` | Throttle position | % |
 | `0x14` | Oxygen sensor 1 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x15` | Oxygen sensor 2 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
+| `0x16` | Oxygen sensor 3 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1F` | Run time since engine start | seconds |
 | `0x21` | Distance travelled with MIL on | km |
 | `0x2F` | Fuel tank level input | % |
@@ -74,7 +75,10 @@ The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTr
 
 ## Latest translation milestone
 
-Mode 01 PIDs `0x14` and `0x15` now expose oxygen sensors 1 and 2 through `readOxygenSensor1()` and `readOxygenSensor2()`, returning an `OxygenSensorReading` containing voltage and short-term fuel trim. Both use the same standards-based conversion. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, zero trim, truncated input, PID metadata, and the public API path. This implements the first oxygen-sensor record only; it does not claim support for all sensor pairs or wide-range sensor PIDs.
+Mode 01 PID `0x16` now exposes legacy narrowband oxygen sensor 3 through `readOxygenSensor3()`. It reuses the same two-byte voltage/trim decoder as PIDs `0x14` and `0x15`; the PID descriptor and fake-transport API regression test are included. This extends software translation only and does not alter the CAN controller hardware requirement.
+
+
+Mode 01 PIDs `0x14`, `0x15`, and `0x16` now expose oxygen sensors 1, 2, and 3 through `readOxygenSensor1()`, `readOxygenSensor2()`, and `readOxygenSensor3()`, returning an `OxygenSensorReading` containing voltage and short-term fuel trim. Both use the same standards-based conversion. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, 0.25 V, and 0.32 V sample readings, zero trim, truncated input at the shared decoder, PID metadata, and the public API path. These are the first three legacy narrowband sensor records; wide-range sensor PIDs and the remaining sensor records are not yet exposed by typed public readers.
 
 Mode 01 PID `0x03` now has a typed reader for both fuel-system banks. `FuelSystemStatus` distinguishes open loop due to insufficient temperature, closed loop using oxygen-sensor feedback, open loop due to load/deceleration, and open loop due to a system fault. Native tests exercise the decoder, API path, and short-payload rejection. The status enum represents the two low-order status bits; other bits are not exposed by this API.
 

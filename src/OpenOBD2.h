@@ -17,6 +17,7 @@ public:
  bool readFuelSystemStatus(FuelSystemStatus& bank1,FuelSystemStatus& bank2,uint32_t timeoutMs=1000);
  bool readOxygenSensor1(OxygenSensorReading& reading,uint32_t timeoutMs=1000);
  bool readOxygenSensor2(OxygenSensorReading& reading,uint32_t timeoutMs=1000);
+ bool readOxygenSensor3(OxygenSensorReading& reading,uint32_t timeoutMs=1000);
  bool readRPM(uint16_t&,uint32_t timeoutMs=1000); bool readVehicleSpeed(uint8_t&,uint32_t timeoutMs=1000);
  bool readShortTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
  bool readLongTermFuelTrimBank1(float& percent,uint32_t timeoutMs=1000);
