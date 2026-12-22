@@ -149,7 +149,7 @@ int main() {
   // A capture overflow is latched and rejected rather than writing past the
   // fixed buffer; reset allows a fresh capture.
   for (uint16_t i = 0; i < openobd2::SoftwareCanFrameBuffer::kCapacity; ++i)
-    assert(rx.pushBit(i == 0 ? 0 : 1));
+    assert(rx.pushBit(static_cast<uint8_t>(i % 2U == 0 ? 0 : 1)));
   assert(!rx.pushBit(0));
   assert(rx.overflowed());
   assert(!rx.finishFrame(frame));
