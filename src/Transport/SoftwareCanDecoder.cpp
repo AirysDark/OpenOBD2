@@ -150,10 +150,13 @@ void SoftwareCanFrameBuffer::reset() {
   count_ = 0;
   capturing_ = false;
   overflowed_ = false;
+  frameComplete_ = false;
+  recessiveRun_ = 0;
 }
 
 bool SoftwareCanFrameBuffer::pushBit(uint8_t bit) {
   if (bit > 1) return false;
+  if (frameComplete_) return false;
   if (!capturing_) {
     if (bit != 0) return true;  // Ignore recessive bus idle.
     capturing_ = true;
@@ -163,6 +166,12 @@ bool SoftwareCanFrameBuffer::pushBit(uint8_t bit) {
     return false;
   }
   bits_[count_++] = bit;
+  if (bit == 1) {
+    if (recessiveRun_ < 7) ++recessiveRun_;
+    if (recessiveRun_ == 7) frameComplete_ = true;
+  } else {
+    recessiveRun_ = 0;
+  }
   return true;
 }
 
