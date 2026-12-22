@@ -13,7 +13,7 @@ namespace openobd2 {
 // reads GPIO nor schedules interrupts; the caller must do both accurately.
 class SoftwareCanSampler {
 public:
-  SoftwareCanSampler() : nextSampleTick_(0), toleranceTicks_(0),
+  SoftwareCanSampler() : nextSampleTick_(0), bitTicks_(0), toleranceTicks_(0),
                          active_(false) {}
 
   bool begin(const SoftwareCanTiming& timing, uint32_t sofEdgeTick,
