@@ -165,6 +165,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added `pidAt(index)` for indexed PID metadata enumeration; applications can iterate the registered descriptors using `pidCount()` without maintaining a duplicate PID list. Tests check descriptor consistency, payload bounds, and out-of-range handling.
 - Added `readMode01Raw()` as a generic Mode 01 payload API for applications that want to apply their own translation. It validates PID metadata, checks capacity, strips the positive-response prefix, and clears output length on failure; native tests cover success, insufficient capacity, and unsupported PID.
 - Added Mode 01 PIDs `0x45`, `0x4C`, `0x4D`, and `0x4E`: relative throttle position, commanded throttle actuator, time run with MIL on, and time since codes cleared. Added PID metadata, typed readers, decoders, and native regression coverage.
 - Added Mode 01 PID `0x43` absolute-load and PID `0x44` commanded-equivalence-ratio decoders, PID metadata, typed `OpenOBD2` readers, and native regression coverage for 100% absolute load, a 1.0 equivalence ratio, and short-payload rejection.
@@ -229,3 +230,19 @@ The standalone SPI primitive now packs standard 11-bit classic-CAN frames into M
 ### Generic raw Mode 01 PID reader
 
 `OpenOBD2::readMode01Raw(pid, data, capacity, dataLength, timeoutMs)` now provides a common route for applications that want to handle PID translation themselves. It validates the PID against the local metadata database, checks the caller's buffer capacity, validates the positive response through the shared request path, and copies only the PID data bytes (not the `0x41` service byte or PID echo). `dataLength` is cleared on failure and set to the registered payload length on success. Native regression coverage checks a two-byte PID response, undersized output buffer rejection, and unsupported PID rejection. The reader is bounded by the current classic response buffer and registered PID metadata; it does not imply that every standard PID has been implemented or that a live ECU has been tested.
+
+
+### Enumerating PID metadata
+
+The PID database now exposes `pidAt(index)` alongside `pidCount()` and `findPID(mode, pid)`. Applications can iterate the registered descriptor table without duplicating its PID list:
+
+```cpp
+for (uint8_t i = 0; i < openobd2::pidCount(); ++i) {
+  const openobd2::PIDDescriptor* pid = openobd2::pidAt(i);
+  if (pid) {
+    // pid->mode, pid->pid, pid->responseBytes, pid->name, pid->units
+  }
+}
+```
+
+`pidAt()` returns `nullptr` for an index outside the table. The native extended-PID suite checks every descriptor is usable, can be found again by mode/PID, has a bounded payload length, and that an out-of-range index is rejected. The metadata list is a list of PIDs registered by this library, not a guarantee that a particular ECU supports them; query the ECU's supported-PID bitmap separately.
