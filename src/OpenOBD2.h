@@ -31,6 +31,10 @@ public:
  bool readCoolantTemperature(int16_t&,uint32_t timeoutMs=1000); bool readEngineLoad(float&,uint32_t timeoutMs=1000);
  bool readFuelPressure(uint16_t&,uint32_t timeoutMs=1000); bool readIntakePressure(uint8_t&,uint32_t timeoutMs=1000); bool readTimingAdvance(float&,uint32_t timeoutMs=1000); bool readIntakeTemperature(int16_t&,uint32_t timeoutMs=1000);
  bool readMassAirFlow(float&,uint32_t timeoutMs=1000); bool readThrottlePosition(float&,uint32_t timeoutMs=1000); bool readFuelTankLevel(float&,uint32_t timeoutMs=1000); bool readControlModuleVoltage(float&,uint32_t timeoutMs=1000); bool readAmbientTemperature(int16_t&,uint32_t timeoutMs=1000);
+ bool readCommandedEgr(float& percent,uint32_t timeoutMs=1000);
+ bool readEgrError(float& percent,uint32_t timeoutMs=1000);
+ bool readCommandedEvaporativePurge(float& percent,uint32_t timeoutMs=1000);
+ bool readBarometricPressure(uint8_t& kPa,uint32_t timeoutMs=1000);
  bool readRunTimeSinceEngineStart(uint16_t& seconds,uint32_t timeoutMs=1000);
  bool readDistanceWithMILOn(uint16_t& kilometres,uint32_t timeoutMs=1000);
  bool readDistanceSinceCodesCleared(uint16_t& kilometres,uint32_t timeoutMs=1000);
