@@ -17,6 +17,10 @@ public:
   void reset();
   uint8_t readRegister(uint8_t address);
   void writeRegister(uint8_t address, uint8_t value);
+  // Burst access uses MCP2515 sequential register addressing. Returns false
+  // for a null buffer or zero length; valid transfers keep CS low throughout.
+  bool readRegisters(uint8_t startAddress, uint8_t* buffer, uint8_t length);
+  bool writeRegisters(uint8_t startAddress, const uint8_t* values, uint8_t length);
   void bitModify(uint8_t address, uint8_t mask, uint8_t value);
   uint8_t readStatus();
 

@@ -44,6 +44,26 @@ void Mcp2515Spi::writeRegister(uint8_t address, uint8_t value) {
   deselect();
 }
 
+bool Mcp2515Spi::readRegisters(uint8_t startAddress, uint8_t* buffer, uint8_t length) {
+  if (buffer == 0 || length == 0) return false;
+  select();
+  SPI.transfer(kReadCommand);
+  SPI.transfer(startAddress);
+  for (uint8_t i = 0; i < length; ++i) buffer[i] = SPI.transfer(0x00);
+  deselect();
+  return true;
+}
+
+bool Mcp2515Spi::writeRegisters(uint8_t startAddress, const uint8_t* values, uint8_t length) {
+  if (values == 0 || length == 0) return false;
+  select();
+  SPI.transfer(kWriteCommand);
+  SPI.transfer(startAddress);
+  for (uint8_t i = 0; i < length; ++i) SPI.transfer(values[i]);
+  deselect();
+  return true;
+}
+
 void Mcp2515Spi::bitModify(uint8_t address, uint8_t mask, uint8_t value) {
   select();
   SPI.transfer(kBitModifyCommand);

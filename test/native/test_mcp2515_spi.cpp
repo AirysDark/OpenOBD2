@@ -86,6 +86,30 @@ int main() {
   const uint8_t statusCmd[] = {0xA0, 0x00};
   expectTx(statusCmd, sizeof(statusCmd));
 
+  clearTx();
+  testSpiRxLength = 0;
+  testSpiRx[0] = 0x11; testSpiRx[1] = 0x22; testSpiRx[2] = 0x33;
+  testSpiRxLength = 3;
+  uint8_t burstRead[3] = {};
+  assert(spi.readRegisters(0x20, burstRead, 3));
+  assert(burstRead[0] == 0x11 && burstRead[1] == 0x22 && burstRead[2] == 0x33);
+  const uint8_t burstReadCmd[] = {0x03, 0x20, 0x00, 0x00, 0x00};
+  expectTx(burstReadCmd, sizeof(burstReadCmd));
+
+  clearTx();
+  testSpiRxLength = 0;
+  const uint8_t burstWrite[] = {0xA1, 0xB2, 0xC3};
+  assert(spi.writeRegisters(0x30, burstWrite, 3));
+  const uint8_t burstWriteCmd[] = {0x02, 0x30, 0xA1, 0xB2, 0xC3};
+  expectTx(burstWriteCmd, sizeof(burstWriteCmd));
+
+  clearTx();
+  assert(!spi.readRegisters(0x20, 0, 3));
+  assert(!spi.readRegisters(0x20, burstRead, 0));
+  assert(!spi.writeRegisters(0x20, 0, 3));
+  assert(!spi.writeRegisters(0x20, burstWrite, 0));
+  assert(testSpiTxLength == 0);
+
   assert(testCsLowCount == testCsHighCount - 1);
   return 0;
 }
