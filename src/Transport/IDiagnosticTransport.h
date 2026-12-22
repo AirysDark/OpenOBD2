@@ -10,6 +10,12 @@ public:
   virtual bool exchange(const uint8_t* request, uint8_t requestLength,
                         uint8_t* response, uint8_t responseCapacity,
                         uint8_t& responseLength, uint32_t timeoutMs) = 0;
+
+  // Optional protocol capability hooks. Legacy/custom transports remain source-
+  // compatible and report unsupported unless they explicitly implement them.
+  // Protocol 6 means ISO 15765-4 CAN, 11-bit identifiers, 500 kbit/s.
+  virtual bool setProtocol(uint8_t protocol) { (void)protocol; return false; }
+  virtual bool getProtocol(uint8_t& protocol) const { (void)protocol; return false; }
 };
 }
 #endif
