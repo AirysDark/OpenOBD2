@@ -4,6 +4,16 @@
 
 OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on ELM327 hardware or firmware. The goal is to build a reusable OBD-II stack with separate CAN hardware, ISO-TP transport, request handling, PID metadata/decoding, and diagnostics.
 
+## Project requirement: OpenOBD2 is the Arduino firmware
+
+**This is the core design requirement for the project: OpenOBD2 is firmware that is flashed onto the Arduino board.** The intended use is to connect the vehicle's CAN-H and CAN-L wires directly to the OpenOBD2 board's CAN connection. The board runs OpenOBD2 itself; it must not require a separate ELM327 adapter, a separate MCP2515 adapter module, or external software to translate the vehicle's CAN/OBD-II messages.
+
+The OpenOBD2 firmware is responsible for receiving CAN frames through the board's CAN interface, handling ISO-TP and OBD-II requests/responses, and translating raw PID payloads into meaningful values. CAN frame handling and translation are software implemented in this project—not delegated to an ELM327 or another adapter.
+
+“Direct connection” means CAN-H/CAN-L connect to the OpenOBD2 board as a whole, with the required CAN interface circuitry integrated into that board. It does **not** mean connecting CAN-H/CAN-L to ordinary Arduino GPIO pins. Board-level CAN signalling hardware is a separate electrical requirement; it must be part of the final board design rather than an external adapter the user has to attach. Until that integrated interface is implemented and physically validated, the repository's current transport examples must be treated as development prototypes, not finished direct-connect firmware.
+
+Future code changes and README updates must preserve this architecture and must not describe a separate CAN adapter as the intended final setup.
+
 ## Current project status
 
 **Stage 1 — core scaffold and initial transport: implemented; active development continues.**
