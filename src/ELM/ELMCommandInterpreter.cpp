@@ -29,14 +29,13 @@ bool appendText(char* out, size_t cap, size_t& used, const char* text) {
 }
 
 ELMCommandInterpreter::ELMCommandInterpreter(IDiagnosticTransport& transport)
-  : transport_(transport), echo_(true), linefeeds_(true), spaces_(true),
-    {}
+  : transport_(transport), echo_(true), linefeeds_(true), spaces_(true) {}
 
 void ELMCommandInterpreter::reset() {
   echo_ = true;
   linefeeds_ = true;
   spaces_ = true;
- }
+}
 
 bool ELMCommandInterpreter::parseHexByte(const char* text, uint8_t& value) {
   if (!text || !text[0] || !text[1] || text[2]) return false;
