@@ -12,13 +12,13 @@ For the existing target, an MCP2515 controller IC plus a suitable CAN transceive
 
 ## Current firmware boundary
 
-`IsoTpTransport` handles OBD-II ISO-TP segmentation/reassembly and calls `ICanDriver`. `Mcp2515CanDriver` currently implements that interface through `MCP_CAN_lib`.
+`IsoTpTransport` handles OBD-II ISO-TP segmentation/reassembly and calls `ICanDriver`. `Mcp2515CanDriver` now implements that interface using the project's own `Mcp2515Spi` register layer; it no longer includes `MCP_CAN_lib`.
 
 - Driver: `src/Transport/Mcp2515CanDriver.h/.cpp`
 - Interface and frame type: `src/Transport/IsoTpTransport.h`
 - Current prototype sketch: `examples/KeyestudioMaxMcp2515/KeyestudioMaxMcp2515.ino`
 
-The present implementation is useful as a software integration baseline, but the example assumes a separate MCP2515 module. Initialization clears the driver's active flag before each startup attempt; the mock regression test verifies a failed retry blocks sends until a successful restart. The final product should route the controller IC and transceiver onto the custom PCB and use the same SPI interface. Removing the module does not remove the need for these ICs.
+The standalone driver now configures timing and receive-all buffers, sends standard-ID frames with bounded TX completion polling, and receives frames by polling RX status. The example still uses a separate module for bring-up; the final product should route the controller IC and transceiver onto the custom PCB. Removing the module does not remove the need for these ICs.
 
 ## ATmega328P SPI signals
 
@@ -53,7 +53,7 @@ Before calling the integrated design ready, verify the chosen MCP2515 oscillator
 ## Firmware work required before removing the module assumption
 
 - Keep ISO-TP independent of the controller implementation through `ICanDriver`.
-- Complete the standalone register-level driver from the SPI primitives, then replace the `MCP_CAN_lib` adapter without changing `IsoTpTransport` or PID decoding.
+- Expand native tests for the standalone driver's register-level TX/RX and error cases while keeping the `ICanDriver` boundary unchanged.
 - Ensure driver startup fails closed on unsupported clock/bitrate combinations and reports configuration errors.
 - Verify standard 11-bit identifiers, classic CAN DLC limits, transmit failure handling, receive timeouts and bus-off/error behaviour.
 - Add hardware-in-the-loop tests with a CAN bench partner before attempting vehicle tests.
