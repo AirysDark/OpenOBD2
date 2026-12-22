@@ -5,10 +5,10 @@
 #define MCP_NORMAL 0
 #define MCP_8MHZ 0
 #define MCP_16MHZ 1
-#define CAN_125KBPS 125
-#define CAN_250KBPS 250
-#define CAN_500KBPS 500
-#define CAN_1000KBPS 1000
+#define CAN_125KBPS 1
+#define CAN_250KBPS 2
+#define CAN_500KBPS 3
+#define CAN_1000KBPS 4
 #define CAN_OK 0
 #define CAN_MSGAVAIL 1
 
