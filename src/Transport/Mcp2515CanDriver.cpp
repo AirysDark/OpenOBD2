@@ -55,7 +55,6 @@ bool Mcp2515CanDriver::receive(CanFrame& frame, uint32_t timeoutMs) {
       unsigned long encodedId = 0;
       uint8_t length = 0;
       uint8_t payload[8] = {};
-      // This MCP_CAN_lib overload encodes extended/RTR flags in the top ID bits.
       if (can_.readMsgBuf(&encodedId, &length, payload) != CAN_OK ||
           length > 8) continue;
       frame = CanFrame();
@@ -75,6 +74,10 @@ uint32_t Mcp2515CanDriver::millis() const { return ::millis(); }
 
 void Mcp2515CanDriver::delayMs(uint8_t durationMs) {
   ::delay(durationMs);
+}
+
+void Mcp2515CanDriver::delayUs(uint16_t durationUs) {
+  ::delayMicroseconds(durationUs);
 }
 
 }  // namespace openobd2
