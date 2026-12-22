@@ -88,8 +88,9 @@ int main() {
 
   clearTx();
   testSpiRxLength = 0;
-  testSpiRx[0] = 0x11; testSpiRx[1] = 0x22; testSpiRx[2] = 0x33;
-  testSpiRxLength = 3;
+  testSpiRx[0] = 0x00; testSpiRx[1] = 0x00;
+  testSpiRx[2] = 0x11; testSpiRx[3] = 0x22; testSpiRx[4] = 0x33;
+  testSpiRxLength = 5;
   uint8_t burstRead[3] = {};
   assert(spi.readRegisters(0x20, burstRead, 3));
   assert(burstRead[0] == 0x11 && burstRead[1] == 0x22 && burstRead[2] == 0x33);
