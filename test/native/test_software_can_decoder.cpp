@@ -135,6 +135,8 @@ int main() {
   assert(!SoftwareCanDecoder::decodeStandardFrame(bits, bitCount, frame));
   const uint16_t badRawCount = stuffAndAppendTrailer(bits, bitCount, raw, true);
   assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, badRawCount, frame));
+  // Restore the valid CRC before exercising trailer-only failures.
+  makeFrame(bits, 0x7E8, 2, payload);
   const uint16_t validRawCount = stuffAndAppendTrailer(
       static_cast<const uint8_t*>(bits), bitCount, raw, true);
   raw[validRawCount - 1] = 0;
