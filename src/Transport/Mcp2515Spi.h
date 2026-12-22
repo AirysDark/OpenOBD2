@@ -36,6 +36,9 @@ public:
   // This reports whether the request value was accepted, not whether the
   // controller has completed the transition; verify CANSTAT.OPMOD separately.
   bool requestMode(uint8_t mode);
+  // Returns CANSTAT.OPMOD (0..4) after reading the controller status register.
+  // This is a snapshot, not a wait or guarantee that a prior request completed.
+  uint8_t readOperatingMode();
 
 private:
   uint8_t chipSelectPin_;

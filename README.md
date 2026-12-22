@@ -151,7 +151,7 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 
 ## Recent development log
 - Added sequential MCP2515 SPI burst reads/writes with input validation and mock-SPI tests; corrected the test fixture to account for command/address clocks, then confirmed the native suite passed on commit `52f7d98`.
-- Added a bounded set of documented MCP2515 operating-mode requests through `CANCTRL.REQOP`, with tests for configuration/normal mode command framing and rejection of reserved mode values. The request is not treated as proof of transition; reading `CANSTAT.OPMOD` and bounded transition polling are still needed.
+- Added documented MCP2515 operating-mode requests through `CANCTRL.REQOP`, plus `readOperatingMode()` to decode `CANSTAT.OPMOD`. Native tests cover configuration/normal requests, mode-register reads, and rejection of reserved mode values. A timeout-bounded transition wait and full controller initialization are still outstanding.
 - Added Mode 01 PID `0x1B` oxygen sensor 8 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.

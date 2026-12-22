@@ -10,6 +10,9 @@ const uint8_t kReadStatusCommand = 0xA0;
 const uint8_t kCanCtrlRegister = 0x0F;
 const uint8_t kCanCtrlReqOpMask = 0xE0;
 const uint8_t kCanCtrlReqOpShift = 5;
+const uint8_t kCanStatRegister = 0x0E;
+const uint8_t kCanStatOpModMask = 0xE0;
+const uint8_t kCanStatOpModShift = 5;
 const uint8_t kMaxOperatingMode = 4;
 }
 
@@ -82,6 +85,11 @@ bool Mcp2515Spi::requestMode(uint8_t mode) {
   bitModify(kCanCtrlRegister, kCanCtrlReqOpMask,
             static_cast<uint8_t>(mode << kCanCtrlReqOpShift));
   return true;
+}
+
+uint8_t Mcp2515Spi::readOperatingMode() {
+  return static_cast<uint8_t>((readRegister(kCanStatRegister) & kCanStatOpModMask) >>
+                              kCanStatOpModShift);
 }
 
 uint8_t Mcp2515Spi::readStatus() {

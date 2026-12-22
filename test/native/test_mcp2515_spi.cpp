@@ -115,6 +115,19 @@ int main() {
   expectTx(normalModeCmd, sizeof(normalModeCmd));
 
   clearTx();
+  testSpiRx[0] = 0; testSpiRx[1] = 0; testSpiRx[2] = 0x80;
+  testSpiRxLength = 3;
+  assert(spi.readOperatingMode() == openobd2::Mcp2515Spi::MODE_CONFIGURATION);
+  const uint8_t readModeCmd[] = {0x03, 0x0E, 0x00};
+  expectTx(readModeCmd, sizeof(readModeCmd));
+
+  clearTx();
+  testSpiRx[0] = 0; testSpiRx[1] = 0; testSpiRx[2] = 0x00;
+  testSpiRxLength = 3;
+  assert(spi.readOperatingMode() == openobd2::Mcp2515Spi::MODE_NORMAL);
+  expectTx(readModeCmd, sizeof(readModeCmd));
+
+  clearTx();
   assert(!spi.requestMode(5));
   assert(testSpiTxLength == 0);
 
