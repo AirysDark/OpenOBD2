@@ -50,6 +50,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
+          git pull --rebase origin main
           cp build/OpenOBD2-Keyestudio-MAX.hex docs/firmware.hex
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
