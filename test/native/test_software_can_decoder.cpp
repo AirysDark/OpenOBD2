@@ -277,5 +277,31 @@ int main() {
   assert(malformedResult == openobd2::SoftwareCanStreamParser::Invalid);
   assert(!malformedParser.active());
 
+  // Consecutive frames must be independently delimited. Recessive idle
+  // between frames must not start a capture, and the parser must be reusable
+  // immediately after returning FrameReady.
+  openobd2::SoftwareCanStreamParser consecutive;
+  const uint16_t firstCount = stuffAndAppendTrailer(
+      bits, makeFrame(bits, 0x123, 1, payload), raw, true);
+  for (uint16_t i = 0; i < firstCount; ++i)
+    streamResult = consecutive.pushBit(raw[i], frame);
+  assert(streamResult == openobd2::SoftwareCanStreamParser::FrameReady);
+  assert(frame.id == 0x123 && frame.length == 1);
+  for (uint8_t i = 0; i < 3; ++i)
+    assert(consecutive.pushBit(1, frame) ==
+           openobd2::SoftwareCanStreamParser::Incomplete);
+  const uint16_t secondFieldCount = makeFrame(bits, 0x456, 2, payload);
+  const uint16_t secondCount = stuffAndAppendTrailer(
+      bits, secondFieldCount, raw, false);
+  for (uint16_t i = 0; i < secondCount; ++i) {
+    streamResult = consecutive.pushBit(raw[i], frame);
+    if (i + 1U < secondCount)
+      assert(streamResult == openobd2::SoftwareCanStreamParser::Incomplete);
+  }
+  assert(streamResult == openobd2::SoftwareCanStreamParser::FrameReady);
+  assert(frame.id == 0x456 && frame.length == 2);
+  assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
+  assert(!consecutive.active());
+
   std::cout << "OpenOBD2 software CAN decoder tests passed\n";
 }
