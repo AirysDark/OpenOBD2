@@ -44,6 +44,12 @@ Use the exact voltage ratings and clock frequency specified by the selected cont
 
 This document describes functional blocks, not a production schematic or a certified automotive interface. Component values and protection ratings must be selected against the exact parts, vehicle environment, and layout.
 
+## Integration gate: module-free PCB
+
+The intended assembly is a single OpenOBD2 PCB with the MCP2515 controller IC and CAN transceiver fitted directly to the board. The existing example's external module is a bring-up fixture only, not a requirement for the final physical design. The software abstraction should remain `ICanDriver` so the register-level controller implementation can replace the prototype library without changing OBD PID decoding or ISO-TP.
+
+Before calling the integrated design ready, verify the chosen MCP2515 oscillator frequency against the driver timing configuration, validate reset and SPI chip-select behaviour, test CAN receive/transmit and error states on a current-limited bench setup, and review vehicle power/bus protection against the selected component datasheets. These are explicit acceptance checks; the current repository does not establish that the PCB has been fabricated or bench-validated.
+
 ## Firmware work required before removing the module assumption
 
 - Keep ISO-TP independent of the controller implementation through `ICanDriver`.
