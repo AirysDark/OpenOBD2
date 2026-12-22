@@ -46,6 +46,9 @@ public:
   // false for an invalid bit or a frame-buffer overflow.
   bool pushBit(uint8_t bit);
   bool finishFrame(CanFrame& frame);
+  // True after seven consecutive recessive bits indicate the CAN EOF field.
+  // The caller should immediately call finishFrame() and start a new capture.
+  bool frameComplete() const { return frameComplete_; }
   bool isCapturing() const { return capturing_; }
   bool overflowed() const { return overflowed_; }
   uint16_t bitCount() const { return count_; }
@@ -55,6 +58,8 @@ private:
   uint16_t count_;
   bool capturing_;
   bool overflowed_;
+  bool frameComplete_;
+  uint8_t recessiveRun_;
 };
 
 }  // namespace openobd2
