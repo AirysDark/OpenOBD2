@@ -11,6 +11,7 @@ public:
                 uint8_t& len, uint32_t) override {
     if (!q || n != 2 || !r || cap < 3 || q[0] != 1) return false;
     r[0] = 0x41; r[1] = q[1]; len = 3;
+    if (q[1] == 0x40) { if (cap < 6) return false; r[2] = 0x20; r[3] = 0; r[4] = 0; r[5] = 0; len = 6; return true; }
     if (q[1] == 0x03 || (q[1] >= 0x14 && q[1] <= 0x1B)) { if (cap < 4) return false; r[2] = q[1] == 0x03 ? 0x01 : (q[1] == 0x14 ? 0x64 : (q[1] == 0x15 ? 0x32 : (q[1] == 0x16 ? 0x40 : (q[1] == 0x17 ? 0x50 : (q[1] == 0x18 ? 0x60 : (q[1] == 0x19 ? 0x70 : (q[1] == 0x1A ? 0x80 : 0x90))))))); r[3] = q[1] == 0x03 ? 0x03 : (q[1] == 0x1B ? 0x90 : 0x80); len = 4; return true; }
     switch (q[1]) {
       case 0x0A: r[2] = 50; return true;
@@ -99,6 +100,12 @@ int main() {
   assert(openobd2::findPID(1, 0x2C)); assert(openobd2::findPID(1, 0x2D)); assert(openobd2::findPID(1, 0x2E)); assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x33)); assert(openobd2::findPID(1, 0x46));
   PidFake fake;
   openobd2::OpenOBD2 obd(fake);
+  bool supported = false;
+  assert(obd.isRegisteredPidSupported(0x43, supported) && supported);
+  supported = true;
+  assert(obd.isRegisteredPidSupported(0x44, supported) && !supported);
+  supported = true;
+  assert(!obd.isRegisteredPidSupported(0xFE, supported) && !supported);
   assert(obd.readFuelSystemStatus(bank1, bank2));
   assert(bank1 == openobd2::FuelSystemStatus::ClosedLoopOxygenFeedback);
   assert(bank2 == openobd2::FuelSystemStatus::OpenLoopSystemFault);
