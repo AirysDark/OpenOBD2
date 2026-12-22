@@ -42,9 +42,10 @@ public:
     return CAN_OK;
   }
   uint8_t checkReceive() { return testCanHasMessage ? CAN_MSGAVAIL : 0; }
-  uint8_t readMsgBuf(unsigned long* id, uint8_t* ext, uint8_t* len, uint8_t* data) {
+  uint8_t readMsgBuf(unsigned long* id, uint8_t* len, uint8_t* data) {
     *id = testCanReceiveId;
-    *ext = testCanReceiveExtended;
+    if (testCanReceiveExtended) *id |= 0x80000000UL;
+    if (testCanReceiveRemote) *id |= 0x40000000UL;
     *len = testCanReceiveLength;
     for (uint8_t i = 0; i < *len && i < 8; ++i) data[i] = testCanReceiveData[i];
     testCanHasMessage = 0;
