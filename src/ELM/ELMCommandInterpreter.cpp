@@ -106,11 +106,20 @@ bool ELMCommandInterpreter::executeAT(const char* command, char* output, size_t 
     // Response CAN identifiers are not exposed by IDiagnosticTransport yet.
     copyText(output, capacity, "?");
   }
-  else if (equalsIgnoreCase(command, "ATSP0") || equalsIgnoreCase(command, "ATSP6") ||
-           equalsIgnoreCase(command, "ATDP") || equalsIgnoreCase(command, "ATDPN")) {
-    // Protocol selection/query requires transport configuration and actual
-    // negotiated protocol reporting, neither of which the interface exposes yet.
+  else if (equalsIgnoreCase(command, "ATSP6")) {
+    copyText(output, capacity, transport_.setProtocol(6) ? "OK" : "?");
+  } else if (equalsIgnoreCase(command, "ATSP0")) {
+    // Automatic protocol detection is not implemented.
     copyText(output, capacity, "?");
+  } else if (equalsIgnoreCase(command, "ATDPN")) {
+    uint8_t protocol = 0;
+    if (transport_.getProtocol(protocol) && protocol == 6) copyText(output, capacity, "6");
+    else copyText(output, capacity, "?");
+  } else if (equalsIgnoreCase(command, "ATDP")) {
+    uint8_t protocol = 0;
+    if (transport_.getProtocol(protocol) && protocol == 6)
+      copyText(output, capacity, "ISO 15765-4 (CAN 11/500)");
+    else copyText(output, capacity, "?");
   } else copyText(output, capacity, "?");
   return true;
 }
