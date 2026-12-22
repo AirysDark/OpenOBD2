@@ -31,6 +31,7 @@ const PIDDescriptor pids[] = {
   {1,0x2E,1,"Commanded evaporative purge","%"},
   {1,0x2F,1,"Fuel tank level","%"},
   {1,0x31,2,"Distance since diagnostic trouble codes cleared","km"},
+  {1,0x32,2,"Evaporative system vapor pressure","Pa"},
   {1,0x33,1,"Barometric pressure","kPa"},
   {1,0x42,2,"Control module voltage","V"},
   {1,0x46,1,"Ambient air temperature","degC"}
