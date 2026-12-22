@@ -7,6 +7,10 @@ const uint8_t kReadCommand = 0x03;
 const uint8_t kWriteCommand = 0x02;
 const uint8_t kBitModifyCommand = 0x05;
 const uint8_t kReadStatusCommand = 0xA0;
+const uint8_t kCanCtrlRegister = 0x0F;
+const uint8_t kCanCtrlReqOpMask = 0xE0;
+const uint8_t kCanCtrlReqOpShift = 5;
+const uint8_t kMaxOperatingMode = 4;
 }
 
 Mcp2515Spi::Mcp2515Spi(uint8_t chipSelectPin)
@@ -71,6 +75,13 @@ void Mcp2515Spi::bitModify(uint8_t address, uint8_t mask, uint8_t value) {
   SPI.transfer(mask);
   SPI.transfer(value);
   deselect();
+}
+
+bool Mcp2515Spi::requestMode(uint8_t mode) {
+  if (mode > kMaxOperatingMode) return false;
+  bitModify(kCanCtrlRegister, kCanCtrlReqOpMask,
+            static_cast<uint8_t>(mode << kCanCtrlReqOpShift));
+  return true;
 }
 
 uint8_t Mcp2515Spi::readStatus() {

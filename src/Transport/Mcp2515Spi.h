@@ -7,10 +7,18 @@
 namespace openobd2 {
 
 // Minimal MCP2515 SPI command/register access. This is a hardware primitive,
-// not a complete CAN driver: mode setup, bit timing, RX/TX buffers, and error
-// handling belong to the register-level driver built on top of this class.
+// not a complete CAN driver: bit timing, RX/TX buffers, and error handling
+// belong to the register-level driver built on top of this class.
 class Mcp2515Spi {
 public:
+  enum OperatingMode : uint8_t {
+    MODE_NORMAL = 0,
+    MODE_SLEEP = 1,
+    MODE_LOOPBACK = 2,
+    MODE_LISTEN_ONLY = 3,
+    MODE_CONFIGURATION = 4
+  };
+
   explicit Mcp2515Spi(uint8_t chipSelectPin);
 
   void begin();
@@ -23,6 +31,11 @@ public:
   bool writeRegisters(uint8_t startAddress, const uint8_t* values, uint8_t length);
   void bitModify(uint8_t address, uint8_t mask, uint8_t value);
   uint8_t readStatus();
+
+  // Requests a documented MCP2515 operating mode by updating CANCTRL.REQOP.
+  // This reports whether the request value was accepted, not whether the
+  // controller has completed the transition; verify CANSTAT.OPMOD separately.
+  bool requestMode(uint8_t mode);
 
 private:
   uint8_t chipSelectPin_;

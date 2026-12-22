@@ -105,6 +105,20 @@ int main() {
   expectTx(burstWriteCmd, sizeof(burstWriteCmd));
 
   clearTx();
+  assert(spi.requestMode(openobd2::Mcp2515Spi::MODE_CONFIGURATION));
+  const uint8_t configModeCmd[] = {0x05, 0x0F, 0xE0, 0x80};
+  expectTx(configModeCmd, sizeof(configModeCmd));
+
+  clearTx();
+  assert(spi.requestMode(openobd2::Mcp2515Spi::MODE_NORMAL));
+  const uint8_t normalModeCmd[] = {0x05, 0x0F, 0xE0, 0x00};
+  expectTx(normalModeCmd, sizeof(normalModeCmd));
+
+  clearTx();
+  assert(!spi.requestMode(5));
+  assert(testSpiTxLength == 0);
+
+  clearTx();
   assert(!spi.readRegisters(0x20, 0, 3));
   assert(!spi.readRegisters(0x20, burstRead, 0));
   assert(!spi.writeRegisters(0x20, 0, 3));
