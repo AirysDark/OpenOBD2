@@ -10,14 +10,15 @@ public:
   bool exchange(const uint8_t* q, uint8_t n, uint8_t* r, uint8_t cap,
                 uint8_t& len, uint32_t) override {
     if (!q || n != 2 || !r || cap < 3 || q[0] != 1) return false;
-    r[0] = 0x41;
-    r[1] = q[1];
-    len = 3;
+    r[0] = 0x41; r[1] = q[1]; len = 3;
     switch (q[1]) {
       case 0x0A: r[2] = 50; return true;
       case 0x0E: r[2] = 128; return true;
       case 0x2F: r[2] = 128; return true;
       case 0x46: r[2] = 60; return true;
+      case 0x1F: case 0x21: case 0x31:
+        if (cap < 4) return false;
+        r[2] = 0x01; r[3] = 0x2C; len = 4; return true;
       default: return false;
     }
   }
@@ -29,7 +30,6 @@ int main() {
   assert(openobd2::Decoder::mode01FuelPressure(a50, 1, fuelPressure));
   assert(fuelPressure == 150);
   assert(!openobd2::Decoder::mode01FuelPressure(a50, 0, fuelPressure));
-
   const uint8_t a128[] = {128};
   float timing = 99.0f;
   assert(openobd2::Decoder::mode01TimingAdvance(a128, 1, timing));
@@ -41,18 +41,23 @@ int main() {
   const uint8_t a60[] = {60};
   assert(openobd2::Decoder::mode01AmbientTemperature(a60, 1, ambient));
   assert(ambient == 20);
-
-  assert(openobd2::findPID(1, 0x0A));
-  assert(openobd2::findPID(1, 0x0E));
-  assert(openobd2::findPID(1, 0x2F));
-  assert(openobd2::findPID(1, 0x46));
-
+  assert(openobd2::findPID(1, 0x0A)); assert(openobd2::findPID(1, 0x0E));
+  assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x46));
   PidFake fake;
   openobd2::OpenOBD2 obd(fake);
   assert(obd.readFuelPressure(fuelPressure) && fuelPressure == 150);
   assert(obd.readTimingAdvance(timing) && std::fabs(timing) < 0.001f);
-  assert(obd.readFuelTankLevel(tank) &&
-         std::fabs(tank - (128.0f * 100.0f / 255.0f)) < 0.001f);
+  assert(obd.readFuelTankLevel(tank) && std::fabs(tank - (128.0f * 100.0f / 255.0f)) < 0.001f);
   assert(obd.readAmbientTemperature(ambient) && ambient == 20);
+  uint16_t value = 0;
+  const uint8_t wordData[] = {0x01, 0x2C};
+  assert(openobd2::Decoder::mode01RunTimeSinceEngineStart(wordData, 2, value) && value == 300);
+  assert(openobd2::Decoder::mode01DistanceWithMILOn(wordData, 2, value) && value == 300);
+  assert(openobd2::Decoder::mode01DistanceSinceCodesCleared(wordData, 2, value) && value == 300);
+  assert(!openobd2::Decoder::mode01RunTimeSinceEngineStart(wordData, 1, value));
+  assert(openobd2::findPID(1, 0x1F)); assert(openobd2::findPID(1, 0x21)); assert(openobd2::findPID(1, 0x31));
+  assert(obd.readRunTimeSinceEngineStart(value) && value == 300);
+  assert(obd.readDistanceWithMILOn(value) && value == 300);
+  assert(obd.readDistanceSinceCodesCleared(value) && value == 300);
   return 0;
 }
