@@ -165,6 +165,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added `readMode01Raw()` as a generic Mode 01 payload API for applications that want to apply their own translation. It validates PID metadata, checks capacity, strips the positive-response prefix, and clears output length on failure; native tests cover success, insufficient capacity, and unsupported PID.
 - Added Mode 01 PIDs `0x45`, `0x4C`, `0x4D`, and `0x4E`: relative throttle position, commanded throttle actuator, time run with MIL on, and time since codes cleared. Added PID metadata, typed readers, decoders, and native regression coverage.
 - Added Mode 01 PID `0x43` absolute-load and PID `0x44` commanded-equivalence-ratio decoders, PID metadata, typed `OpenOBD2` readers, and native regression coverage for 100% absolute load, a 1.0 equivalence ratio, and short-payload rejection.
 - Added Mode 01 PID `0x32` evaporative-system vapor-pressure translation using `(AB − 32768) / 4` Pa, with a typed public reader and regression coverage for zero pressure, a negative boundary sample, and truncated payload rejection.
@@ -223,3 +224,8 @@ The register-level SPI primitive now supports `configureBitTiming(oscillatorHz, 
 ### Register-level MCP2515 transmit-buffer groundwork
 
 The standalone SPI primitive now packs standard 11-bit classic-CAN frames into MCP2515 TX buffers 0–2 using the controller's SIDH/SIDL/EID/DLC/data register layout. It rejects invalid buffer indices, identifiers outside 0x000–0x7FF, payloads over 8 bytes, and null payloads when data is requested. `requestTransmit()` issues the MCP2515 RTS command for one or more selected TX buffers. Native mock-SPI tests cover standard-ID packing, buffer addressing, input rejection, and RTS command bytes. This is a low-level transmit primitive only: it does not yet poll TX completion or recover arbitration/bus errors, and it is not yet connected as the project's production `ICanDriver`. It also does not remove the controller IC/transceiver requirement on Uno R3 or Keyestudio MAX. The preceding native CI run exposed a stale-transaction assertion in the test fixture for an invalid mode request; this commit clears that fixture before the no-SPI assertion.
+
+
+### Generic raw Mode 01 PID reader
+
+`OpenOBD2::readMode01Raw(pid, data, capacity, dataLength, timeoutMs)` now provides a common route for applications that want to handle PID translation themselves. It validates the PID against the local metadata database, checks the caller's buffer capacity, validates the positive response through the shared request path, and copies only the PID data bytes (not the `0x41` service byte or PID echo). `dataLength` is cleared on failure and set to the registered payload length on success. Native regression coverage checks a two-byte PID response, undersized output buffer rejection, and unsupported PID rejection. The reader is bounded by the current classic response buffer and registered PID metadata; it does not imply that every standard PID has been implemented or that a live ECU has been tested.
