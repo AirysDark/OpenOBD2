@@ -83,5 +83,6 @@ bool OpenOBD2::readBarometricPressure(uint8_t& out, uint32_t timeoutMs) { uint8_
 bool OpenOBD2::readRunTimeSinceEngineStart(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x1F,d,2,timeoutMs)&&Decoder::mode01RunTimeSinceEngineStart(d,2,out); }
 bool OpenOBD2::readDistanceWithMILOn(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x21,d,2,timeoutMs)&&Decoder::mode01DistanceWithMILOn(d,2,out); }
 bool OpenOBD2::readDistanceSinceCodesCleared(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x31,d,2,timeoutMs)&&Decoder::mode01DistanceSinceCodesCleared(d,2,out); }
+bool OpenOBD2::readEvapSystemVaporPressure(float& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x32,d,2,timeoutMs)&&Decoder::mode01EvapSystemVaporPressure(d,2,out); }
 
 } // namespace openobd2
