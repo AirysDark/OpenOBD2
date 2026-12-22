@@ -142,6 +142,25 @@ bool ELMCommandInterpreter::executeOBD(const char* command, char* output, size_t
     copyText(output, capacity, "DATA ERROR"); return true;
   }
 
+  // Reject unrelated or malformed positive responses before displaying them.
+  // A negative diagnostic response (0x7F) is retained as raw hex so callers
+  // can inspect the ECU's service and negative-response code.
+  if (response[0] != 0x7F) {
+    const uint8_t expectedService = static_cast<uint8_t>(request[0] + 0x40U);
+    if (response[0] != expectedService) {
+      copyText(output, capacity, "DATA ERROR"); return true;
+    }
+    if (request[0] == 0x01 &&
+        (responseLength < 2 || response[1] != request[1])) {
+      copyText(output, capacity, "DATA ERROR"); return true;
+    }
+    if (request[0] == 0x03 && responseLength < 1) {
+      copyText(output, capacity, "DATA ERROR"); return true;
+    }
+  } else if (responseLength < 3) {
+    copyText(output, capacity, "DATA ERROR"); return true;
+  }
+
   size_t used = 0;
   for (uint8_t i = 0; i < responseLength; ++i) {
     if (i && spaces_) {
