@@ -28,6 +28,10 @@ bool mode01BarometricPressure(const uint8_t* d,uint8_t n,uint8_t& o){if(!has(d,n
 bool mode01EvapSystemVaporPressure(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,2))return false;o=(static_cast<float>(word(d))-32768.0f)/4.0f;return true;}
 bool mode01AbsoluteLoad(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,2))return false;o=(static_cast<float>(word(d))*100.0f)/255.0f;return true;}
 bool mode01CommandedEquivalenceRatio(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,2))return false;o=(static_cast<float>(word(d))*2.0f)/65536.0f;return true;}
+bool mode01RelativeThrottlePosition(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=pct(d[0]);return true;}
+bool mode01CommandedThrottleActuator(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,1))return false;o=pct(d[0]);return true;}
+bool mode01RunTimeWithMILOn(const uint8_t* d,uint8_t n,uint16_t& o){if(!has(d,n,2))return false;o=word(d);return true;}
+bool mode01TimeSinceCodesCleared(const uint8_t* d,uint8_t n,uint16_t& o){if(!has(d,n,2))return false;o=word(d);return true;}
 bool mode01ControlModuleVoltage(const uint8_t* d,uint8_t n,float& o){if(!has(d,n,2))return false;o=static_cast<float>(word(d))/1000.0f;return true;}
 bool mode01AmbientTemperature(const uint8_t* d,uint8_t n,int16_t& o){if(!has(d,n,1))return false;o=static_cast<int16_t>(d[0])-40;return true;}
 bool mode01RunTimeSinceEngineStart(const uint8_t* d,uint8_t n,uint16_t& o){if(!has(d,n,2))return false;o=word(d);return true;}
