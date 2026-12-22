@@ -2,14 +2,28 @@
 #include <iostream>
 #include "Transport/SoftwareCanDecoder.h"
 
+static uint16_t makeFrame(uint8_t* bits, uint32_t id, uint8_t dlc,
+                          const uint8_t* data) {
+  uint16_t n = 0;
+  bits[n++] = 0; // SOF
+  for (int8_t i = 10; i >= 0; --i) bits[n++] = (id >> i) & 1U;
+  bits[n++] = 0; // RTR: data frame
+  bits[n++] = 0; // IDE: standard identifier
+  bits[n++] = 0; // reserved r0
+  for (int8_t i = 3; i >= 0; --i) bits[n++] = (dlc >> i) & 1U;
+  for (uint8_t b = 0; b < dlc; ++b)
+    for (int8_t i = 7; i >= 0; --i) bits[n++] = (data[b] >> i) & 1U;
+  const uint16_t crc = openobd2::SoftwareCanDecoder::crc15(bits, n);
+  for (int8_t i = 14; i >= 0; --i) bits[n++] = (crc >> i) & 1U;
+  return n;
+}
+
 int main() {
   using openobd2::SoftwareCanDecoder;
   using openobd2::CanFrame;
 
-  // CRC primitive known consistency and invalid bit rejection.
   const uint8_t sample[] = {0, 0, 0, 0, 0, 0, 0, 0};
-  const uint16_t crc = SoftwareCanDecoder::crc15(sample, sizeof(sample));
-  assert(crc <= 0x7FFFU);
+  assert(SoftwareCanDecoder::crc15(sample, sizeof(sample)) <= 0x7FFFU);
   const uint8_t invalid[] = {0, 1, 2};
   assert(SoftwareCanDecoder::crc15(invalid, sizeof(invalid)) == 0);
 
@@ -28,8 +42,18 @@ int main() {
   assert(!SoftwareCanDecoder::destuff(invalidBit, sizeof(invalidBit), destuffed,
                                       sizeof(destuffed), count));
 
-  // Reject incomplete, non-SOF, and non-standard-frame inputs.
+  // Generate a valid standard frame through CRC, then verify field decoding.
+  uint8_t bits[100] = {};
+  const uint8_t payload[] = {0xA5, 0x5A};
+  const uint16_t n = makeFrame(bits, 0x7E8, 2, payload);
   CanFrame frame = {};
+  assert(SoftwareCanDecoder::decodeStandardFrame(bits, n, frame));
+  assert(frame.id == 0x7E8 && frame.length == 2);
+  assert(!frame.extended && !frame.remote);
+  assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
+
+  bits[n - 1] ^= 1U;
+  assert(!SoftwareCanDecoder::decodeStandardFrame(bits, n, frame));
   assert(!SoftwareCanDecoder::decodeStandardFrame(0, 0, frame));
   const uint8_t notSof[34] = {1};
   assert(!SoftwareCanDecoder::decodeStandardFrame(notSof, sizeof(notSof), frame));
