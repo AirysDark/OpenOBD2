@@ -79,6 +79,32 @@ int main() {
   assert(SoftwareCanDecoder::decodeRawStandardFrame(raw, rawCount, frame));
   assert(frame.id == 0x7E8 && frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
 
+  // Exercise every legal classic-CAN DLC, boundary identifiers, varied data,
+  // and both ACK-slot values. This validates frame sizing and trailer parsing.
+  const uint32_t ids[] = {0x000U, 0x7E8U, 0x7FFU};
+  for (uint8_t dlc = 0; dlc <= 8; ++dlc) {
+    uint8_t data[8] = {};
+    for (uint8_t i = 0; i < dlc; ++i)
+      data[i] = static_cast<uint8_t>((i * 37U) ^ (dlc * 19U));
+    for (uint8_t idIndex = 0; idIndex < 3; ++idIndex) {
+      const uint16_t generatedCount =
+          makeFrame(bits, ids[idIndex], dlc, data);
+      assert(SoftwareCanDecoder::decodeStandardFrame(
+          bits, generatedCount, frame));
+      assert(frame.id == ids[idIndex] && frame.length == dlc);
+      for (uint8_t i = 0; i < dlc; ++i) assert(frame.data[i] == data[i]);
+      for (uint8_t ack = 0; ack < 2; ++ack) {
+        const uint16_t generatedRawCount = stuffAndAppendTrailer(
+            bits, generatedCount, raw, ack == 0);
+        assert(SoftwareCanDecoder::decodeRawStandardFrame(
+            raw, generatedRawCount, frame));
+        assert(frame.id == ids[idIndex] && frame.length == dlc);
+        for (uint8_t i = 0; i < dlc; ++i)
+          assert(frame.data[i] == data[i]);
+      }
+    }
+  }
+
   // CRC corruption and malformed EOF must both be rejected.
   bits[bitCount - 1] ^= 1U;
   assert(!SoftwareCanDecoder::decodeStandardFrame(bits, bitCount, frame));
