@@ -14,6 +14,27 @@ const uint8_t kCanStatRegister = 0x0E;
 const uint8_t kCanStatOpModMask = 0xE0;
 const uint8_t kCanStatOpModShift = 5;
 const uint8_t kMaxOperatingMode = 4;
+const uint8_t kCnf3Register = 0x28;
+
+struct BitTimingPreset {
+  uint32_t oscillatorHz;
+  uint16_t bitrateKbps;
+  uint8_t cnf1;
+  uint8_t cnf2;
+  uint8_t cnf3;
+};
+
+// Common MCP2515 presets with a nominal 75% sample point.
+const BitTimingPreset kBitTimingPresets[] = {
+    {8000000UL, 125, 0x81, 0xE5, 0x83},
+    {8000000UL, 250, 0x80, 0xE5, 0x83},
+    {8000000UL, 500, 0x00, 0xD1, 0x81},
+    {8000000UL, 1000, 0x00, 0xC0, 0x80},
+    {16000000UL, 125, 0x43, 0xE5, 0x83},
+    {16000000UL, 250, 0x41, 0xE5, 0x83},
+    {16000000UL, 500, 0x40, 0xE5, 0x83},
+    {16000000UL, 1000, 0x00, 0xCA, 0x81}
+};
 }
 
 Mcp2515Spi::Mcp2515Spi(uint8_t chipSelectPin)
@@ -100,6 +121,24 @@ bool Mcp2515Spi::waitForMode(uint8_t mode, uint32_t timeoutMs) {
     delay(1);
   }
   return true;
+}
+
+bool Mcp2515Spi::configureBitTiming(uint32_t oscillatorHz, uint16_t bitrateKbps) {
+  if (readOperatingMode() != MODE_CONFIGURATION) return false;
+  const BitTimingPreset* preset = 0;
+  for (uint8_t i = 0; i < sizeof(kBitTimingPresets) / sizeof(kBitTimingPresets[0]); ++i) {
+    if (kBitTimingPresets[i].oscillatorHz == oscillatorHz &&
+        kBitTimingPresets[i].bitrateKbps == bitrateKbps) {
+      preset = &kBitTimingPresets[i];
+      break;
+    }
+  }
+  if (preset == 0) return false;
+  const uint8_t values[] = {preset->cnf3, preset->cnf2, preset->cnf1};
+  if (!writeRegisters(kCnf3Register, values, sizeof(values))) return false;
+  uint8_t actual[3] = {};
+  if (!readRegisters(kCnf3Register, actual, sizeof(actual))) return false;
+  return actual[0] == values[0] && actual[1] == values[1] && actual[2] == values[2];
 }
 
 uint8_t Mcp2515Spi::readStatus() {

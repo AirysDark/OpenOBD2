@@ -42,6 +42,9 @@ public:
   // Waits until CANSTAT reports the requested mode, or timeout expires.
   // Uses wrap-safe millis() elapsed-time arithmetic; timeout is in milliseconds.
   bool waitForMode(uint8_t mode, uint32_t timeoutMs);
+  // Applies a supported timing preset only in configuration mode and verifies
+  // CNF1-CNF3 readback. oscillatorHz must match the fitted MCP2515 crystal.
+  bool configureBitTiming(uint32_t oscillatorHz, uint16_t bitrateKbps);
 
 private:
   uint8_t chipSelectPin_;

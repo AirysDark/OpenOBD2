@@ -194,3 +194,8 @@ This development step adds bounded ISO-TP FlowStatus=WAIT handling before Contin
 ### MCP2515 mode-transition verification
 
 The standalone SPI primitive now includes `waitForMode(mode, timeoutMs)`. After `requestMode()`, callers can wait for `CANSTAT.OPMOD` to report the requested operating mode, with a bounded timeout rather than an unbounded polling loop. Elapsed-time arithmetic is safe across `millis()` rollover. Native tests exercise a transition that becomes ready after one poll, a timeout when the controller remains in the wrong mode, and rejection of a reserved mode value. The first CI run exposed a test-fixture assertion that retained SPI traffic from the preceding timeout case; the fixture now clears its captured transaction before asserting that an invalid mode performs no SPI access. This verifies the polling logic against a mock SPI device only; real controller timing and electrical behaviour still require hardware validation.
+
+
+### MCP2515 bit-timing presets
+
+The register-level SPI primitive now supports `configureBitTiming(oscillatorHz, bitrateKbps)` for preset combinations at 8 MHz and 16 MHz: 125, 250, 500, and 1000 kbit/s. It refuses to configure timing unless `CANSTAT.OPMOD` reports configuration mode, writes `CNF3` through `CNF1` as a single burst, and reads those registers back to verify the values. Unsupported oscillator/rate pairs and readback mismatches fail closed. The crystal frequency passed to the API must match the actual controller board. Native tests cover the configuration-mode gate, a 16 MHz / 500 kbit/s register sequence, and an unsupported oscillator. Presets and SPI readback are not a substitute for measuring bus timing and validating communication on real hardware.

@@ -146,6 +146,24 @@ int main() {
   assert(!spi.waitForMode(5, 10));
   assert(testSpiTxLength == 0);
 
+  clearTx();
+  testSpiRxLength = 0;
+  assert(!spi.configureBitTiming(16000000UL, 500));
+  assert(testSpiTxLength == 3);
+
+  clearTx();
+  testSpiRx[0] = 0; testSpiRx[1] = 0; testSpiRx[2] = 0x80;
+  testSpiRx[10] = 0x83; testSpiRx[11] = 0xE5; testSpiRx[12] = 0x40;
+  testSpiRxLength = 13;
+  assert(spi.configureBitTiming(16000000UL, 500));
+  const uint8_t timingTx[] = {0x03,0x0E,0x00, 0x02,0x28,0x83,0xE5,0x40, 0x03,0x28,0x00,0x00,0x00};
+  expectTx(timingTx, sizeof(timingTx));
+
+  clearTx();
+  testSpiRx[0] = 0; testSpiRx[1] = 0; testSpiRx[2] = 0x80;
+  testSpiRxLength = 3;
+  assert(!spi.configureBitTiming(12000000UL, 500));
+
   assert(!spi.requestMode(5));
   assert(testSpiTxLength == 0);
 
