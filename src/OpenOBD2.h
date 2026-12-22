@@ -14,6 +14,8 @@ public:
  bool readSupportedPidBitmap(uint8_t basePid,uint8_t bitmap[4],uint32_t timeoutMs=1000);
  // Reports whether the ECU's Mode 01 support bitmap advertises PID 01..E0.
  bool isPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
+ // Combines local PID registration with the ECU's advertised support bitmap.
+ bool isRegisteredPidSupported(uint8_t pid,bool& supported,uint32_t timeoutMs=1000);
  // Read raw Mode 01 PID data bytes (without the positive-response mode/PID prefix).
  // dataLength is set to zero on failure; capacity must fit the PID's registered payload.
  bool readMode01Raw(uint8_t pid,uint8_t* data,uint8_t capacity,uint8_t& dataLength,uint32_t timeoutMs=1000);
