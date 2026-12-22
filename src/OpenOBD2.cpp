@@ -1,21 +1,109 @@
 #include "OpenOBD2.h"
 #include "Translation/Decoder.h"
 #include "PIDs/PIDDatabase.h"
+
 namespace openobd2 {
-OpenOBD2::OpenOBD2(IDiagnosticTransport& t):transport_(t){}
-Status OpenOBD2::request(uint8_t mode,uint8_t pid,const uint8_t* extra,uint8_t extraLen,uint8_t* resp,uint8_t cap,uint8_t& len,uint32_t timeout){
- len=0;if(!resp||!cap||(extraLen&&!extra))return Status::MalformedResponse;uint8_t req[8];if(static_cast<uint16_t>(extraLen)+2U>sizeof(req))return Status::BufferTooSmall;req[0]=mode;req[1]=pid;for(uint8_t i=0;i<extraLen;++i)req[i+2]=extra[i];
- if(!transport_.exchange(req,static_cast<uint8_t>(extraLen+2),resp,cap,len,timeout))return Status::TransportError;
- if(!len)return Status::MalformedResponse;if(resp[0]==0x7F)return Status::NegativeResponse;if(resp[0]!=static_cast<uint8_t>(mode+0x40U)||len<2||resp[1]!=pid)return Status::MalformedResponse;return Status::Ok;
+
+OpenOBD2::OpenOBD2(IDiagnosticTransport& transport) : transport_(transport) {}
+
+Status OpenOBD2::request(uint8_t mode, uint8_t pid, const uint8_t* extra,
+                         uint8_t extraLength, uint8_t* response,
+                         uint8_t responseCapacity, uint8_t& responseLength,
+                         uint32_t timeoutMs) {
+  responseLength = 0;
+  if (!response || responseCapacity == 0 || (extraLength && !extra)) {
+    return Status::MalformedResponse;
+  }
+
+  uint8_t requestBytes[8];
+  if (static_cast<uint16_t>(extraLength) + 2U > sizeof(requestBytes)) {
+    return Status::BufferTooSmall;
+  }
+
+  requestBytes[0] = mode;
+  requestBytes[1] = pid;
+  for (uint8_t i = 0; i < extraLength; ++i) {
+    requestBytes[i + 2] = extra[i];
+  }
+
+  if (!transport_.exchange(requestBytes, static_cast<uint8_t>(extraLength + 2),
+                           response, responseCapacity, responseLength, timeoutMs)) {
+    return Status::TransportError;
+  }
+  if (responseLength == 0) {
+    return Status::MalformedResponse;
+  }
+  if (response[0] == 0x7F) {
+    return Status::NegativeResponse;
+  }
+  if (response[0] != static_cast<uint8_t>(mode + 0x40U) ||
+      responseLength < 2 || response[1] != pid) {
+    return Status::MalformedResponse;
+  }
+  return Status::Ok;
 }
-bool OpenOBD2::readMode01(uint8_t pid,uint8_t* data,uint8_t need,uint32_t timeout){if(!data)return false;const PIDDescriptor* d=findPID(1,pid);if(!d||d->responseBytes!=need)return false;uint8_t r[8],n=0;if(request(1,pid,0,0,r,sizeof(r),n,timeout)!=Status::Ok||n<static_cast<uint8_t>(need+2))return false;for(uint8_t i=0;i<need;++i)data[i]=r[i+2];return true;}
-bool OpenOBD2::readRPM(uint16_t& o,uint32_t t){uint8_t d[2];return readMode01(0x0C,d,2,t)&&Decoder::mode01RPM(d,2,o);}
-bool OpenOBD2::readVehicleSpeed(uint8_t& o,uint32_t t){uint8_t d[1];return readMode01(0x0D,d,1,t)&&Decoder::mode01VehicleSpeed(d,1,o);}
-bool OpenOBD2::readCoolantTemperature(int16_t& o,uint32_t t){uint8_t d[1];return readMode01(0x05,d,1,t)&&Decoder::mode01CoolantTemperature(d,1,o);}
-bool OpenOBD2::readEngineLoad(float& o,uint32_t t){uint8_t d[1];return readMode01(0x04,d,1,t)&&Decoder::mode01EngineLoad(d,1,o);}
-bool OpenOBD2::readIntakePressure(uint8_t& o,uint32_t t){uint8_t d[1];return readMode01(0x0B,d,1,t)&&Decoder::mode01IntakePressure(d,1,o);}
-bool OpenOBD2::readIntakeTemperature(int16_t& o,uint32_t t){uint8_t d[1];return readMode01(0x0F,d,1,t)&&Decoder::mode01IntakeTemperature(d,1,o);}
-bool OpenOBD2::readMassAirFlow(float& o,uint32_t t){uint8_t d[2];return readMode01(0x10,d,2,t)&&Decoder::mode01MassAirFlow(d,2,o);}
-bool OpenOBD2::readThrottlePosition(float& o,uint32_t t){uint8_t d[1];return readMode01(0x11,d,1,t)&&Decoder::mode01ThrottlePosition(d,1,o);}
-bool OpenOBD2::readControlModuleVoltage(float& o,uint32_t t){uint8_t d[2];return readMode01(0x42,d,2,t)&&Decoder::mode01ControlModuleVoltage(d,2,o);}
+
+bool OpenOBD2::readMode01(uint8_t pid, uint8_t* data, uint8_t requiredBytes,
+                          uint32_t timeoutMs) {
+  if (!data) return false;
+  const PIDDescriptor* descriptor = findPID(1, pid);
+  if (!descriptor || descriptor->responseBytes != requiredBytes) return false;
+
+  uint8_t response[8];
+  uint8_t responseLength = 0;
+  if (request(1, pid, 0, 0, response, sizeof(response), responseLength,
+              timeoutMs) != Status::Ok ||
+      responseLength < static_cast<uint8_t>(requiredBytes + 2)) {
+    return false;
+  }
+  for (uint8_t i = 0; i < requiredBytes; ++i) data[i] = response[i + 2];
+  return true;
 }
+
+bool OpenOBD2::readRPM(uint16_t& out, uint32_t timeoutMs) {
+  uint8_t data[2];
+  return readMode01(0x0C, data, 2, timeoutMs) &&
+         Decoder::mode01RPM(data, 2, out);
+}
+bool OpenOBD2::readVehicleSpeed(uint8_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x0D, data, 1, timeoutMs) &&
+         Decoder::mode01VehicleSpeed(data, 1, out);
+}
+bool OpenOBD2::readCoolantTemperature(int16_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x05, data, 1, timeoutMs) &&
+         Decoder::mode01CoolantTemperature(data, 1, out);
+}
+bool OpenOBD2::readEngineLoad(float& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x04, data, 1, timeoutMs) &&
+         Decoder::mode01EngineLoad(data, 1, out);
+}
+bool OpenOBD2::readIntakePressure(uint8_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x0B, data, 1, timeoutMs) &&
+         Decoder::mode01IntakePressure(data, 1, out);
+}
+bool OpenOBD2::readIntakeTemperature(int16_t& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x0F, data, 1, timeoutMs) &&
+         Decoder::mode01IntakeTemperature(data, 1, out);
+}
+bool OpenOBD2::readMassAirFlow(float& out, uint32_t timeoutMs) {
+  uint8_t data[2];
+  return readMode01(0x10, data, 2, timeoutMs) &&
+         Decoder::mode01MassAirFlow(data, 2, out);
+}
+bool OpenOBD2::readThrottlePosition(float& out, uint32_t timeoutMs) {
+  uint8_t data[1];
+  return readMode01(0x11, data, 1, timeoutMs) &&
+         Decoder::mode01ThrottlePosition(data, 1, out);
+}
+bool OpenOBD2::readControlModuleVoltage(float& out, uint32_t timeoutMs) {
+  uint8_t data[2];
+  return readMode01(0x42, data, 2, timeoutMs) &&
+         Decoder::mode01ControlModuleVoltage(data, 2, out);
+}
+
+} // namespace openobd2
