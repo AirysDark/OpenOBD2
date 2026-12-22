@@ -5,16 +5,40 @@
 static uint16_t makeFrame(uint8_t* bits, uint32_t id, uint8_t dlc,
                           const uint8_t* data) {
   uint16_t n = 0;
-  bits[n++] = 0; // SOF
+  bits[n++] = 0;
   for (int8_t i = 10; i >= 0; --i) bits[n++] = (id >> i) & 1U;
-  bits[n++] = 0; // RTR: data frame
-  bits[n++] = 0; // IDE: standard identifier
-  bits[n++] = 0; // reserved r0
+  bits[n++] = 0; // RTR
+  bits[n++] = 0; // IDE
+  bits[n++] = 0; // r0
   for (int8_t i = 3; i >= 0; --i) bits[n++] = (dlc >> i) & 1U;
   for (uint8_t b = 0; b < dlc; ++b)
     for (int8_t i = 7; i >= 0; --i) bits[n++] = (data[b] >> i) & 1U;
   const uint16_t crc = openobd2::SoftwareCanDecoder::crc15(bits, n);
   for (int8_t i = 14; i >= 0; --i) bits[n++] = (crc >> i) & 1U;
+  return n;
+}
+
+static uint16_t stuffAndAppendTrailer(const uint8_t* bits, uint16_t count,
+                                      uint8_t* raw, bool acked) {
+  uint16_t n = 0;
+  uint8_t previous = 2;
+  uint8_t run = 0;
+  for (uint16_t i = 0; i < count; ++i) {
+    const uint8_t bit = bits[i];
+    raw[n++] = bit;
+    if (bit == previous) ++run;
+    else { previous = bit; run = 1; }
+    if (run == 5) {
+      const uint8_t stuff = static_cast<uint8_t>(1U - previous);
+      raw[n++] = stuff;
+      previous = stuff;
+      run = 1;
+    }
+  }
+  raw[n++] = 1; // CRC delimiter
+  raw[n++] = acked ? 0 : 1; // ACK slot
+  raw[n++] = 1; // ACK delimiter
+  for (uint8_t i = 0; i < 7; ++i) raw[n++] = 1; // EOF
   return n;
 }
 
@@ -27,7 +51,6 @@ int main() {
   const uint8_t invalid[] = {0, 1, 2};
   assert(SoftwareCanDecoder::crc15(invalid, sizeof(invalid)) == 0);
 
-  // Five equal bits must be followed by a complementary stuffed bit.
   const uint8_t stuffed[] = {0, 0, 0, 0, 0, 1, 1, 1};
   uint8_t destuffed[8] = {};
   uint16_t count = 0;
@@ -42,18 +65,30 @@ int main() {
   assert(!SoftwareCanDecoder::destuff(invalidBit, sizeof(invalidBit), destuffed,
                                       sizeof(destuffed), count));
 
-  // Generate a valid standard frame through CRC, then verify field decoding.
-  uint8_t bits[100] = {};
+  uint8_t bits[98] = {};
+  uint8_t raw[128] = {};
   const uint8_t payload[] = {0xA5, 0x5A};
-  const uint16_t n = makeFrame(bits, 0x7E8, 2, payload);
+  const uint16_t bitCount = makeFrame(bits, 0x7E8, 2, payload);
   CanFrame frame = {};
-  assert(SoftwareCanDecoder::decodeStandardFrame(bits, n, frame));
+  assert(SoftwareCanDecoder::decodeStandardFrame(bits, bitCount, frame));
   assert(frame.id == 0x7E8 && frame.length == 2);
   assert(!frame.extended && !frame.remote);
   assert(frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
 
-  bits[n - 1] ^= 1U;
-  assert(!SoftwareCanDecoder::decodeStandardFrame(bits, n, frame));
+  const uint16_t rawCount = stuffAndAppendTrailer(bits, bitCount, raw, true);
+  assert(SoftwareCanDecoder::decodeRawStandardFrame(raw, rawCount, frame));
+  assert(frame.id == 0x7E8 && frame.data[0] == 0xA5 && frame.data[1] == 0x5A);
+
+  // CRC corruption and malformed EOF must both be rejected.
+  bits[bitCount - 1] ^= 1U;
+  assert(!SoftwareCanDecoder::decodeStandardFrame(bits, bitCount, frame));
+  const uint16_t badRawCount = stuffAndAppendTrailer(bits, bitCount, raw, true);
+  assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, badRawCount, frame));
+  const uint16_t validRawCount = stuffAndAppendTrailer(
+      static_cast<const uint8_t*>(bits), bitCount, raw, true);
+  raw[validRawCount - 1] = 0;
+  assert(!SoftwareCanDecoder::decodeRawStandardFrame(raw, validRawCount, frame));
+
   assert(!SoftwareCanDecoder::decodeStandardFrame(0, 0, frame));
   const uint8_t notSof[34] = {1};
   assert(!SoftwareCanDecoder::decodeStandardFrame(notSof, sizeof(notSof), frame));
