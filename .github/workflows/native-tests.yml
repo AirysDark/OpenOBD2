@@ -1,0 +1,14 @@
+name: OpenOBD2 native tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native tests
+        run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/OpenOBD2.cpp src/Translation/Decoder.cpp src/PIDs/PIDDatabase.cpp test/native/test_main.cpp -o openobd2_tests
+      - name: Run native tests
+        run: ./openobd2_tests
