@@ -3,4 +3,5 @@
 #include <stdint.h>
 uint32_t millis();
 void delay(uint32_t durationMs);
+void delayMicroseconds(uint32_t durationUs);
 #endif
