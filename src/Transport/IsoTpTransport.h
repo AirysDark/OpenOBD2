@@ -23,6 +23,7 @@ public:
   // Wait up to timeoutMs for one frame. Return false on timeout/error.
   virtual bool receive(CanFrame& frame, uint32_t timeoutMs) = 0;
   virtual uint32_t millis() const = 0;
+  virtual void delayMs(uint8_t durationMs) = 0;
 };
 
 struct IsoTpConfig {
