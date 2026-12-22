@@ -68,6 +68,7 @@ Public reader methods and decoders currently cover:
 | `0x18` | Oxygen sensor 5 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x19` | Oxygen sensor 6 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1A` | Oxygen sensor 7 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
+| `0x1B` | Oxygen sensor 8 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1F` | Run time since engine start | seconds |
 | `0x21` | Distance travelled with MIL on | km |
 | `0x2F` | Fuel tank level input | % |
@@ -75,11 +76,11 @@ Public reader methods and decoders currently cover:
 | `0x42` | Control module voltage | V |
 | `0x46` | Ambient air temperature | °C |
 
-The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle. The public API now also exposes `readOxygenSensor7()` for PID `0x1A`.
+The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle. The public API now also exposes `readOxygenSensor8()` for PID `0x1B` and `readOxygenSensor7()` for PID `0x1A`.
 
 ## Latest translation milestone
 
-Mode 01 PID `0x1A` now exposes legacy narrowband oxygen sensor 7 through `readOxygenSensor7()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage. This extends software translation only and does not alter the CAN controller hardware requirement.
+Mode 01 PID `0x1B` now exposes legacy narrowband oxygen sensor 8 through `readOxygenSensor8()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage. PIDs `0x14`–`0x1B` are now covered by the public oxygen-sensor readers. This extends software translation only and does not alter the CAN controller hardware requirement.
 
 
 Mode 01 PIDs `0x14`, `0x15`, and `0x16` now expose oxygen sensors 1, 2, and 3 through `readOxygenSensor1()`, `readOxygenSensor2()`, and `readOxygenSensor3()`, returning an `OxygenSensorReading` containing voltage and short-term fuel trim. Both use the same standards-based conversion. The first response byte is converted to volts (`A / 200`); the second byte is converted to trim percent (`(B − 128) × 100 / 128`). Native tests cover 0.5 V, 0.25 V, and 0.32 V sample readings, zero trim, truncated input at the shared decoder, PID metadata, and the public API path. These are the first three legacy narrowband sensor records; wide-range sensor PIDs and the remaining sensor records are not yet exposed by typed public readers.
@@ -147,6 +148,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Added Mode 01 PID `0x1B` oxygen sensor 8 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Added Mode 01 PID `0x1A` oxygen sensor 7 voltage/trim translation, PID metadata, and fake-transport API regression coverage.
 - Hardened MCP2515 driver startup to clear its active state before reinitialization; mock-driver regression coverage verifies failed startup cannot leave transmission enabled.
