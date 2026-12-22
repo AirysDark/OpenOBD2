@@ -16,11 +16,21 @@ This is the project requirement, not a claim that the current prototype has alre
 
 ## Software CAN decoding investigation
 
-OpenOBD2's protocol and data translation belongs in firmware. A software bit-banging receiver is being evaluated as a possible way to decode CAN frames without relying on an external adapter to do the translation. The proposed pipeline is signal acquisition, timed dominant/recessive sampling, bit de-stuffing, frame/CRC validation, then the existing `ICanDriver` → ISO-TP → OBD-II/PID layers.
+OpenOBD2 is now developing a software CAN-decoding path alongside the existing prototype MCP2515 driver. The aim is to keep CAN framing, ISO-TP, OBD-II requests/responses, and PID translation in firmware and avoid requiring a separate plug-in CAN adapter module.
 
-At 500 kbit/s each CAN bit is 2 µs (32 CPU cycles on a 16 MHz ATmega328P), so a bit-banged implementation would need cycle-level timing and extensive waveform tests. **This is a design proposal, not an implemented or hardware-verified receiver.** Software cannot make raw vehicle CAN-H/CAN-L voltages safe for stock GPIO pins; the board still needs a safe signal-acquisition stage integrated into the board, not a separate plug-in adapter. Do not connect unprotected vehicle CAN wires directly to Arduino GPIO.
+The first reusable software primitives are implemented in `src/Transport/SoftwareCanDecoder.{h,cpp}`:
+- CAN 2.0 bit de-stuffing for a caller-selected region ending at the CRC sequence.
+- CAN CRC-15 calculation using polynomial `0x4599`.
+- Validation and extraction of standard 11-bit classic CAN **data frames** from an already de-stuffed SOF-through-CRC bit sequence, including DLC and CRC checks.
+- Native tests for de-stuffing, invalid input, valid frame extraction, payload bytes, and CRC corruption; the native CI workflow compiles and runs these tests.
 
-See [Software CAN decoder design](docs/SOFTWARE_CAN_DECODER_DESIGN.md) for the proposed receive pipeline, timing constraints, test plan, and electrical boundary.
+Reference projects informed the direction: [can2040](https://github.com/KevinOConnor/can2040) demonstrates software CAN-controller logic on RP2040/RP2350, while [VanBus](https://github.com/0xCAFEDECAF/VanBus) documents a receive-only resistor/GPIO experiment for the different VAN vehicle bus. The transferable ideas are software frame processing and testable bit-level stages—not copying a VAN circuit as an automotive CAN interface.
+
+**Scope limitation:** these new primitives are not yet a complete bit-banged CAN driver. They do not sample GPIO, synchronize to live bus edges, validate CRC delimiter/ACK/EOF, arbitrate or transmit frames, handle error frames/bus-off, or connect to `ICanDriver`. They are a tested software foundation, not evidence of working physical CAN communication. At 500 kbit/s a bit is 2 µs (32 CPU cycles on a 16 MHz ATmega328P), so real-time sampling on UNO R3/Keyestudio MAX remains a significant feasibility test.
+
+No plug-in adapter is part of the intended final user setup. The board must nevertheless have a safe electrical method to sense the differential CAN bus and drive it for transmission. A standard CAN transceiver is the conventional solution; a discrete alternative must be separately designed and bench-validated. A resistor divider alone is not established as a reliable, bidirectional automotive CAN interface. Do not connect unprotected vehicle CAN wires directly to Arduino GPIO.
+
+See [Software CAN decoder design](docs/SOFTWARE_CAN_DECODER_DESIGN.md) for implementation details, source inspirations, limitations, and the next test gates.
  
 ## Current project status
 
@@ -46,7 +56,7 @@ Recent CI checks are available from the repository's Actions tab. Native tests a
 
 `Application -> OpenOBD2 client -> IsoTpTransport -> ICanDriver -> CAN controller/transceiver -> vehicle`
 
-The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or a separate MCP2515 adapter module. The Uno R3's ATmega328P and a standard ATmega328P-based Keyestudio MAX do not have a built-in CAN controller. A CAN transceiver is still electrically required, and a controller must exist either as a suitable peripheral on a chosen MCU or as circuitry in the project's own design. Frame validation and ISO-TP are software layers; they do not themselves generate the precisely timed CAN electrical waveform. The current MCP2515 example remains a prototype only.
+The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or a separate MCP2515 adapter module. The Uno R3's ATmega328P and a standard ATmega328P-based Keyestudio MAX do not have a built-in CAN controller. A compatible physical-layer signal interface is required. A conventional CAN transceiver is the standard approach; the software-controller/discrete-front-end path is being investigated to avoid requiring a plug-in controller module. The ATmega328P has no built-in CAN controller, so a software controller would have to meet real-time timing, arbitration, CRC, acknowledgement, and error-handling requirements itself. Frame validation and ISO-TP are software layers; they do not themselves generate the precisely timed CAN electrical waveform. The current MCP2515 example remains a prototype only.
 
 ## Direct-connect CAN hardware design
 
