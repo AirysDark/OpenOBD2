@@ -143,4 +143,38 @@ bool SoftwareCanDecoder::decodeRawStandardFrame(const uint8_t* rawBits,
   return decodeStandardFrame(bits, decodedCount, frame);
 }
 
+
+SoftwareCanFrameBuffer::SoftwareCanFrameBuffer() { reset(); }
+
+void SoftwareCanFrameBuffer::reset() {
+  count_ = 0;
+  capturing_ = false;
+  overflowed_ = false;
+}
+
+bool SoftwareCanFrameBuffer::pushBit(uint8_t bit) {
+  if (bit > 1) return false;
+  if (!capturing_) {
+    if (bit != 0) return true;  // Ignore recessive bus idle.
+    capturing_ = true;
+  }
+  if (overflowed_ || count_ >= kCapacity) {
+    overflowed_ = true;
+    return false;
+  }
+  bits_[count_++] = bit;
+  return true;
+}
+
+bool SoftwareCanFrameBuffer::finishFrame(CanFrame& frame) {
+  if (!capturing_ || overflowed_ || count_ == 0) {
+    reset();
+    return false;
+  }
+  const bool valid = SoftwareCanDecoder::decodeRawStandardFrame(
+      bits_, count_, frame);
+  reset();
+  return valid;
+}
+
 }  // namespace openobd2
