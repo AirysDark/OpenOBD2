@@ -14,6 +14,14 @@ The final product is intended to be one integrated board that accepts the vehicl
 
 This is the project requirement, not a claim that the current prototype has already been verified on physical CAN hardware. Native tests and firmware compilation validate software/build behaviour only; real electrical reception and vehicle communication remain unverified until bench-tested.
 
+## Software CAN decoding investigation
+
+OpenOBD2's protocol and data translation belongs in firmware. A software bit-banging receiver is being evaluated as a possible way to decode CAN frames without relying on an external adapter to do the translation. The proposed pipeline is signal acquisition, timed dominant/recessive sampling, bit de-stuffing, frame/CRC validation, then the existing `ICanDriver` → ISO-TP → OBD-II/PID layers.
+
+At 500 kbit/s each CAN bit is 2 µs (32 CPU cycles on a 16 MHz ATmega328P), so a bit-banged implementation would need cycle-level timing and extensive waveform tests. **This is a design proposal, not an implemented or hardware-verified receiver.** Software cannot make raw vehicle CAN-H/CAN-L voltages safe for stock GPIO pins; the board still needs a safe signal-acquisition stage integrated into the board, not a separate plug-in adapter. Do not connect unprotected vehicle CAN wires directly to Arduino GPIO.
+
+See [Software CAN decoder design](docs/SOFTWARE_CAN_DECODER_DESIGN.md) for the proposed receive pipeline, timing constraints, test plan, and electrical boundary.
+ 
 ## Current project status
 
 **Stage 1 — core scaffold and initial transport: implemented; active development continues.**
