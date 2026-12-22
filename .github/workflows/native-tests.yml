@@ -20,3 +20,8 @@ jobs:
         run: g++ -std=c++11 -Wall -Wextra -Werror -Isrc src/ELM/ELMCommandInterpreter.cpp test/native/test_elm_interpreter.cpp -o elm_interpreter_tests
       - name: Run ELM interpreter tests
         run: ./elm_interpreter_tests
+
+      - name: Compile MCP2515 driver adapter against test stubs
+        run: g++ -std=c++11 -Wall -Wextra -Werror -Itest/stubs -Isrc src/Transport/Mcp2515CanDriver.cpp test/native/test_mcp2515_driver.cpp -o mcp2515_driver_tests
+      - name: Run MCP2515 driver adapter tests
+        run: ./mcp2515_driver_tests
