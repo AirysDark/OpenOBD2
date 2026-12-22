@@ -7,6 +7,18 @@ class FakeTransport : public openobd2::IDiagnosticTransport {
 public:
   bool fail = false;
   bool wrongPid = false;
+  uint8_t selectedProtocol = 6;
+  bool protocolSupported = true;
+  bool setProtocol(uint8_t protocol) override {
+    if (!protocolSupported || protocol != 6) return false;
+    selectedProtocol = protocol;
+    return true;
+  }
+  bool getProtocol(uint8_t& protocol) const override {
+    if (!protocolSupported) return false;
+    protocol = selectedProtocol;
+    return true;
+  }
   bool exchange(const uint8_t* q, uint8_t n, uint8_t* r, uint8_t cap,
                 uint8_t& len, uint32_t) override {
     if (fail || !q || !r || cap < 4) return false;
@@ -42,11 +54,17 @@ int main() {
   assert(std::strstr(out, "NO DATA") != nullptr);
   transport.fail = false;
   assert(elm.processLine("ATSP6", out, sizeof(out)));
+  assert(std::strstr(out, "OK") != nullptr);
+  assert(elm.processLine("ATDPN", out, sizeof(out)));
+  assert(std::strstr(out, "6") != nullptr);
+  assert(elm.processLine("ATDP", out, sizeof(out)));
+  assert(std::strstr(out, "ISO 15765-4 (CAN 11/500)") != nullptr);
+  assert(elm.processLine("ATSP0", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
+  transport.protocolSupported = false;
   assert(elm.processLine("ATDPN", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
-  assert(elm.processLine("ATDP", out, sizeof(out)));
-  assert(std::strstr(out, "?") != nullptr);
+  transport.protocolSupported = true;
   assert(elm.processLine("ATH1", out, sizeof(out)));
   assert(std::strstr(out, "?") != nullptr);
   assert(elm.processLine("03", out, sizeof(out)));
