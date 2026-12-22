@@ -36,6 +36,16 @@ public:
 };
 
 int main() {
+  // The public metadata iterator exposes every registered PID and rejects out-of-range indexes.
+  const uint8_t registeredCount = openobd2::pidCount();
+  assert(registeredCount > 0);
+  for (uint8_t i = 0; i < registeredCount; ++i) {
+    const openobd2::PIDDescriptor* descriptor = openobd2::pidAt(i);
+    assert(descriptor != 0 && descriptor->name != 0 && descriptor->units != 0);
+    assert(openobd2::findPID(descriptor->mode, descriptor->pid) == descriptor);
+    assert(descriptor->responseBytes > 0 && descriptor->responseBytes <= 6);
+  }
+  assert(openobd2::pidAt(registeredCount) == 0);
   const uint8_t fuelStatusBytes[] = {0x01, 0x03};
   openobd2::FuelSystemStatus bank1 = openobd2::FuelSystemStatus::OpenLoopInsufficientTemperature;
   openobd2::FuelSystemStatus bank2 = openobd2::FuelSystemStatus::OpenLoopInsufficientTemperature;
