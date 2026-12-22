@@ -245,7 +245,10 @@ int main() {
   testSpiRx[4] = 0; testSpiRx[5] = 0x09;
   testSpiRxLength = 6;
   assert(!spi.readReceiveBuffer(1, rxId, rxExtended, rxRemote, rxData, rxLength));
-  assert(testSpiTx[0] == 0x94);
+  const uint8_t malformedRxCleared[] = {
+      0x94,0,0,0,0,0,0,0,0,0,0,0,0,0,
+      0x05,0x2C,0x02,0x00};
+  expectTx(malformedRxCleared, sizeof(malformedRxCleared));
 
   assert(testCsLowCount == testCsHighCount - 1);
   return 0;
