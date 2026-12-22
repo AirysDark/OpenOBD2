@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -46,7 +46,21 @@ jobs:
           test -n "$HEX_FILE"
           cp "$HEX_FILE" build/OpenOBD2-Keyestudio-MAX.hex
           test -s build/OpenOBD2-Keyestudio-MAX.hex
-      - name: Upload flashable firmware
+      - name: Publish current firmware to GitHub Pages source
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          cp build/OpenOBD2-Keyestudio-MAX.hex docs/firmware.hex
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/firmware.hex
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish latest OpenOBD2 firmware"
+            git push
+          else
+            echo "Published firmware is already current."
+          fi
+      - name: Upload flashable firmware artifact
         uses: actions/upload-artifact@v4
         with:
           name: OpenOBD2-Keyestudio-MAX-ATmega328P
