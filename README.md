@@ -37,13 +37,17 @@ Firmware research notes: [`docs/ELM327_FIRMWARE_RESEARCH.md`](docs/ELM327_FIRMWA
 
 - PID 04 engine load
 - PID 05 coolant temperature
+- PID 0A fuel pressure
 - PID 0B intake manifold pressure
 - PID 0C engine RPM
 - PID 0D vehicle speed
+- PID 0E timing advance
 - PID 0F intake air temperature
 - PID 10 mass airflow
 - PID 11 throttle position
+- PID 2F fuel tank level
 - PID 42 control module voltage
+- PID 46 ambient air temperature
 
 Supported-PID bitmap helpers are also available to query which Mode 01 PIDs an ECU reports as supported.
 
