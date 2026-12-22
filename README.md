@@ -71,14 +71,20 @@ Public reader methods and decoders currently cover:
 | `0x1B` | Oxygen sensor 8 voltage and short-term fuel trim | A / 200 V; (B − 128) × 100 / 128 % |
 | `0x1F` | Run time since engine start | seconds |
 | `0x21` | Distance travelled with MIL on | km |
+| `0x2C` | Commanded EGR | % (A × 100 / 255) |
+| `0x2D` | EGR error | % ((A − 128) × 100 / 128) |
+| `0x2E` | Commanded evaporative purge | % (A × 100 / 255) |
 | `0x2F` | Fuel tank level input | % |
 | `0x31` | Distance since diagnostic trouble codes cleared | km |
+| `0x33` | Barometric pressure | kPa (A) |
 | `0x42` | Control module voltage | V |
 | `0x46` | Ambient air temperature | °C |
 
 The public API also includes `readShortTermFuelTrimBank1()`, `readLongTermFuelTrimBank1()`, `readShortTermFuelTrimBank2()`, and `readLongTermFuelTrimBank2()`; each returns a decoded percentage through a `float` reference. The native fake-transport tests verify the API path from a Mode 01 response through PID lookup and decoding. The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn()`, and `readDistanceSinceCodesCleared()` for the three two-byte PIDs above. It also includes `readSupportedPidBitmap()` and `isPidSupported()` to query the Mode 01 PID support bitmap advertised by an ECU. The ECU must support a PID for a read to succeed. PID support and reported values vary by vehicle. The public API now also exposes `readOxygenSensor8()` for PID `0x1B` and `readOxygenSensor7()` for PID `0x1A`.
 
 ## Latest translation milestone
+
+Mode 01 translation now includes commanded EGR (PID `0x2C`), EGR error (PID `0x2D`), commanded evaporative purge (PID `0x2E`), and barometric pressure (PID `0x33`). Typed `OpenOBD2` readers expose these values; the EGR/purge percentage conversions and signed EGR-error conversion have native decoder and fake-transport API regression coverage. Barometric pressure is returned directly in kPa. These tests validate software conversion paths only; ECU support and physical CAN operation vary by vehicle and remain to be tested.
 
 Mode 01 PID `0x1B` now exposes legacy narrowband oxygen sensor 8 through `readOxygenSensor8()`. It reuses the shared two-byte voltage/trim decoder, with PID metadata and fake-transport API regression coverage, including a non-zero trim sample (`0x90` → 12.5%). PIDs `0x14`–`0x1B` are now covered by the public oxygen-sensor readers. This extends software translation only and does not alter the CAN controller hardware requirement.
 
