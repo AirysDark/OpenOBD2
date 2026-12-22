@@ -1,6 +1,7 @@
 #include <cassert>
 #include <iostream>
 #include "Transport/SoftwareCanDecoder.h"
+#include "Transport/SoftwareCanTiming.h"
 
 static uint16_t makeFrame(uint8_t* bits, uint32_t id, uint8_t dlc,
                           const uint8_t* data) {
@@ -45,6 +46,27 @@ static uint16_t stuffAndAppendTrailer(const uint8_t* bits, uint16_t count,
 int main() {
   using openobd2::SoftwareCanDecoder;
   using openobd2::CanFrame;
+
+  // Timing-plan arithmetic is portable and deterministic; it does not imply
+  // that a target MCU can meet real-time CAN sampling deadlines.
+  openobd2::SoftwareCanTiming timing;
+  assert(!timing.configured());
+  assert(timing.configure(16000000UL, 500000UL));
+  assert(timing.bitTicks() == 32);
+  assert(timing.sampleTicks() == 24);
+  assert(timing.samplePointPermille() == 750);
+  assert(timing.timerHz() == 16000000UL && timing.bitrate() == 500000UL);
+  assert(timing.configure(16000000UL, 250000UL, 800));
+  assert(timing.bitTicks() == 64 && timing.sampleTicks() == 51);
+  assert(!timing.configure(0, 500000UL));
+  assert(!timing.configured());
+  assert(!timing.configure(16000000UL, 0));
+  assert(!timing.configure(4000000UL, 1000000UL)); // Only four ticks/bit.
+  assert(!timing.configure(16000000UL, 500000UL, 499));
+  assert(!timing.configure(16000000UL, 500000UL, 876));
+  assert(timing.configure(16000000UL, 500000UL));
+  timing.reset();
+  assert(!timing.configured());
 
   const uint8_t sample[] = {0, 0, 0, 0, 0, 0, 0, 0};
   assert(SoftwareCanDecoder::crc15(sample, sizeof(sample)) <= 0x7FFFU);
