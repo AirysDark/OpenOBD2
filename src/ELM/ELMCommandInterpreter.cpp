@@ -30,13 +30,12 @@ bool appendText(char* out, size_t cap, size_t& used, const char* text) {
 
 ELMCommandInterpreter::ELMCommandInterpreter(IDiagnosticTransport& transport)
   : transport_(transport), echo_(true), linefeeds_(true), spaces_(true),
-    headers_(false) {}
+    {}
 
 void ELMCommandInterpreter::reset() {
   echo_ = true;
   linefeeds_ = true;
   spaces_ = true;
-  headers_ = false;
  }
 
 bool ELMCommandInterpreter::parseHexByte(const char* text, uint8_t& value) {
@@ -104,8 +103,10 @@ bool ELMCommandInterpreter::executeAT(const char* command, char* output, size_t 
   else if (equalsIgnoreCase(command, "ATL1")) { linefeeds_ = true; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATS0")) { spaces_ = false; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATS1")) { spaces_ = true; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATH0")) { headers_ = false; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATH1")) { headers_ = true; copyText(output, capacity, "OK"); }
+  else if (equalsIgnoreCase(command, "ATH0") || equalsIgnoreCase(command, "ATH1")) {
+    // Response CAN identifiers are not exposed by IDiagnosticTransport yet.
+    copyText(output, capacity, "?");
+  }
   else if (equalsIgnoreCase(command, "ATSP0") || equalsIgnoreCase(command, "ATSP6") ||
            equalsIgnoreCase(command, "ATDP") || equalsIgnoreCase(command, "ATDPN")) {
     // Protocol selection/query requires transport configuration and actual
