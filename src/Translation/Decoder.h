@@ -15,6 +15,9 @@ bool mode01ThrottlePosition(const uint8_t*, uint8_t, float&);
 bool mode01FuelTankLevel(const uint8_t*, uint8_t, float&);
 bool mode01ControlModuleVoltage(const uint8_t*, uint8_t, float&);
 bool mode01AmbientTemperature(const uint8_t*, uint8_t, int16_t&);
+bool mode01RunTimeSinceEngineStart(const uint8_t*, uint8_t, uint16_t&);
+bool mode01DistanceWithMILOn(const uint8_t*, uint8_t, uint16_t&);
+bool mode01DistanceSinceCodesCleared(const uint8_t*, uint8_t, uint16_t&);
 bool decodeDTC(uint8_t, uint8_t, char output[6]);
 } }
 #endif
