@@ -281,8 +281,9 @@ int main() {
   // between frames must not start a capture, and the parser must be reusable
   // immediately after returning FrameReady.
   openobd2::SoftwareCanStreamParser consecutive;
+  const uint16_t firstFieldCount = makeFrame(bits, 0x123, 1, payload);
   const uint16_t firstCount = stuffAndAppendTrailer(
-      bits, makeFrame(bits, 0x123, 1, payload), raw, true);
+      bits, firstFieldCount, raw, true);
   for (uint16_t i = 0; i < firstCount; ++i)
     streamResult = consecutive.pushBit(raw[i], frame);
   assert(streamResult == openobd2::SoftwareCanStreamParser::FrameReady);
