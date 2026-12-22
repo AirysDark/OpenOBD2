@@ -165,6 +165,7 @@ The current flasher/HEX output is still based on the legacy MCP2515 prototype, n
 The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell installer copied from `AirysDark/Mini-refrigerator-`. Run the installer manually on Windows if the board's USB serial port is not detected.
 
 ## Recent development log
+- Fixed the PID metadata table after the indexed-enumeration regression test exposed a duplicate `0x4D` entry and incorrect ordering around `0x4C`. The table now contains one descriptor per PID in ascending order, so `pidAt(i)` and `findPID(mode, pid)` resolve to the same descriptor.
 - Added `pidAt(index)` for indexed PID metadata enumeration; applications can iterate the registered descriptors using `pidCount()` without maintaining a duplicate PID list. Tests check descriptor consistency, payload bounds, and out-of-range handling.
 - Added `readMode01Raw()` as a generic Mode 01 payload API for applications that want to apply their own translation. It validates PID metadata, checks capacity, strips the positive-response prefix, and clears output length on failure; native tests cover success, insufficient capacity, and unsupported PID.
 - Added Mode 01 PIDs `0x45`, `0x4C`, `0x4D`, and `0x4E`: relative throttle position, commanded throttle actuator, time run with MIL on, and time since codes cleared. Added PID metadata, typed readers, decoders, and native regression coverage.
