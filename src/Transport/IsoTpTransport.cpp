@@ -9,6 +9,18 @@ const uint8_t kMaxPayload = 255;
 IsoTpTransport::IsoTpTransport(ICanDriver& can, const IsoTpConfig& config)
     : can_(can), config_(config) {}
 
+bool IsoTpTransport::setProtocol(uint8_t protocol) {
+  // This transport implements only protocol 6 addressing. The CAN driver must
+  // separately be configured for 500 kbit/s; this hook cannot change its bitrate.
+  return protocol == 6 && !config_.extendedId;
+}
+
+bool IsoTpTransport::getProtocol(uint8_t& protocol) const {
+  if (config_.extendedId) return false;
+  protocol = 6;
+  return true;
+}
+
 bool IsoTpTransport::validResponseId(const CanFrame& frame) const {
   return !frame.extended && !frame.remote && frame.length == kFrameSize &&
          frame.id >= config_.responseIdMin && frame.id <= config_.responseIdMax;
