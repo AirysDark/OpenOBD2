@@ -200,7 +200,12 @@ bool Mcp2515Spi::readReceiveBuffer(uint8_t bufferIndex, uint32_t& canId,
   deselect();
 
   const uint8_t dlc = static_cast<uint8_t>(registers[4] & 0x0F);
-  if (dlc > kMaxClassicCanDataLength) return false;
+  // Release the controller's receive slot even when its DLC is malformed;
+  // otherwise the same invalid frame can remain pending and stall polling.
+  if (dlc > kMaxClassicCanDataLength) {
+    clearReceiveInterrupt(bufferIndex);
+    return false;
+  }
   const uint8_t sidl = registers[1];
   extended = (sidl & 0x08) != 0;
   remote = (registers[4] & 0x40) != 0;
