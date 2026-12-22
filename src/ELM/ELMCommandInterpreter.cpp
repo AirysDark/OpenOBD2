@@ -30,15 +30,14 @@ bool appendText(char* out, size_t cap, size_t& used, const char* text) {
 
 ELMCommandInterpreter::ELMCommandInterpreter(IDiagnosticTransport& transport)
   : transport_(transport), echo_(true), linefeeds_(true), spaces_(true),
-    headers_(false), protocol_(0) {}
+    headers_(false) {}
 
 void ELMCommandInterpreter::reset() {
   echo_ = true;
   linefeeds_ = true;
   spaces_ = true;
   headers_ = false;
-  protocol_ = 0;
-}
+ }
 
 bool ELMCommandInterpreter::parseHexByte(const char* text, uint8_t& value) {
   if (!text || !text[0] || !text[1] || text[2]) return false;
@@ -107,12 +106,11 @@ bool ELMCommandInterpreter::executeAT(const char* command, char* output, size_t 
   else if (equalsIgnoreCase(command, "ATS1")) { spaces_ = true; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATH0")) { headers_ = false; copyText(output, capacity, "OK"); }
   else if (equalsIgnoreCase(command, "ATH1")) { headers_ = true; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATSP0")) { protocol_ = 0; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATSP6")) { protocol_ = 6; copyText(output, capacity, "OK"); }
-  else if (equalsIgnoreCase(command, "ATDP")) {
-    copyText(output, capacity, protocol_ == 6 ? "ISO 15765-4 (CAN 11/500)" : "AUTO");
-  } else if (equalsIgnoreCase(command, "ATDPN")) {
-    copyText(output, capacity, protocol_ == 6 ? "6" : "A");
+  else if (equalsIgnoreCase(command, "ATSP0") || equalsIgnoreCase(command, "ATSP6") ||
+           equalsIgnoreCase(command, "ATDP") || equalsIgnoreCase(command, "ATDPN")) {
+    // Protocol selection/query requires transport configuration and actual
+    // negotiated protocol reporting, neither of which the interface exposes yet.
+    copyText(output, capacity, "?");
   } else copyText(output, capacity, "?");
   return true;
 }
