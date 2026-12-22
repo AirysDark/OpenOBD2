@@ -106,6 +106,14 @@ int main() {
   assert(obd.isRegisteredPidSupported(0x44, supported) && !supported);
   supported = true;
   assert(!obd.isRegisteredPidSupported(0xFE, supported) && !supported);
+  uint8_t supportBitmap[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+  assert(!obd.readSupportedPidBitmap(0x20, supportBitmap));
+  assert(supportBitmap[0] == 0 && supportBitmap[1] == 0 &&
+         supportBitmap[2] == 0 && supportBitmap[3] == 0);
+  supportBitmap[0] = supportBitmap[1] = supportBitmap[2] = supportBitmap[3] = 0xFF;
+  assert(!obd.readSupportedPidBitmap(0x21, supportBitmap));
+  assert(supportBitmap[0] == 0 && supportBitmap[1] == 0 &&
+         supportBitmap[2] == 0 && supportBitmap[3] == 0);
   assert(obd.readFuelSystemStatus(bank1, bank2));
   assert(bank1 == openobd2::FuelSystemStatus::ClosedLoopOxygenFeedback);
   assert(bank2 == openobd2::FuelSystemStatus::OpenLoopSystemFault);
