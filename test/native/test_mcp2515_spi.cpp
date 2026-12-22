@@ -15,6 +15,7 @@ uint8_t testCsPin = 255;
 uint8_t testCsLevel = 255;
 uint8_t testCsLowCount = 0;
 uint8_t testCsHighCount = 0;
+uint32_t testMillis = 0;
 
 void pinMode(uint8_t pin, uint8_t mode) {
   testPinModePin = pin;
@@ -32,8 +33,8 @@ uint8_t SPIClass::transfer(uint8_t value) {
   if (testSpiRxIndex < testSpiRxLength) return testSpiRx[testSpiRxIndex++];
   return 0;
 }
-uint32_t millis() { return 0; }
-void delay(uint32_t) {}
+uint32_t millis() { return testMillis; }
+void delay(uint32_t ms) { testMillis += ms; }
 void delayMicroseconds(uint32_t) {}
 
 static void clearTx() {
@@ -128,6 +129,21 @@ int main() {
   expectTx(readModeCmd, sizeof(readModeCmd));
 
   clearTx();
+  clearTx();
+  testMillis = 100;
+  testSpiRx[0] = 0; testSpiRx[1] = 0; testSpiRx[2] = 0x00;
+  testSpiRx[3] = 0; testSpiRx[4] = 0; testSpiRx[5] = 0x80;
+  testSpiRxLength = 6;
+  assert(spi.waitForMode(openobd2::Mcp2515Spi::MODE_CONFIGURATION, 10));
+  assert(testMillis == 101);
+
+  clearTx();
+  testMillis = 200;
+  testSpiRxLength = 0;
+  assert(!spi.waitForMode(openobd2::Mcp2515Spi::MODE_CONFIGURATION, 3));
+  assert(testMillis == 203);
+  assert(!spi.waitForMode(5, 10));
+
   assert(!spi.requestMode(5));
   assert(testSpiTxLength == 0);
 

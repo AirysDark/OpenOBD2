@@ -92,6 +92,16 @@ uint8_t Mcp2515Spi::readOperatingMode() {
                               kCanStatOpModShift);
 }
 
+bool Mcp2515Spi::waitForMode(uint8_t mode, uint32_t timeoutMs) {
+  if (mode > kMaxOperatingMode) return false;
+  const uint32_t startMs = millis();
+  while (readOperatingMode() != mode) {
+    if (static_cast<uint32_t>(millis() - startMs) >= timeoutMs) return false;
+    delay(1);
+  }
+  return true;
+}
+
 uint8_t Mcp2515Spi::readStatus() {
   select();
   SPI.transfer(kReadStatusCommand);

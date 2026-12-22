@@ -39,6 +39,9 @@ public:
   // Returns CANSTAT.OPMOD (0..4) after reading the controller status register.
   // This is a snapshot, not a wait or guarantee that a prior request completed.
   uint8_t readOperatingMode();
+  // Waits until CANSTAT reports the requested mode, or timeout expires.
+  // Uses wrap-safe millis() elapsed-time arithmetic; timeout is in milliseconds.
+  bool waitForMode(uint8_t mode, uint32_t timeoutMs);
 
 private:
   uint8_t chipSelectPin_;
