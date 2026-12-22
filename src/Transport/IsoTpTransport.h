@@ -14,6 +14,14 @@ struct CanFrame {
   bool remote;
 };
 
+// Validate a decoded classic CAN frame before it enters the OBD-II stack.
+// Standard identifiers are 11-bit; extended identifiers are 29-bit.
+inline bool isValidClassicCanFrame(const CanFrame& frame) {
+  if (frame.length > 8) return false;
+  if (frame.extended) return frame.id <= 0x1FFFFFFFUL;
+  return frame.id <= 0x7FFUL;
+}
+
 class ICanDriver {
 public:
   virtual ~ICanDriver() {}

@@ -59,6 +59,25 @@ public:
 };
 
 int main() {
+  // Frame-level CAN validation is independent of the physical CAN controller.
+  {
+    openobd2::CanFrame frame = {};
+    frame.id = 0x7DF;
+    frame.length = 8;
+    assert(openobd2::isValidClassicCanFrame(frame));
+    frame.id = 0x800;
+    assert(!openobd2::isValidClassicCanFrame(frame));
+    frame.id = 0x7DF;
+    frame.length = 9;
+    assert(!openobd2::isValidClassicCanFrame(frame));
+    frame.extended = true;
+    frame.id = 0x1FFFFFFF;
+    frame.length = 8;
+    assert(openobd2::isValidClassicCanFrame(frame));
+    frame.id = 0x20000000;
+    assert(!openobd2::isValidClassicCanFrame(frame));
+  }
+
   // Reject invalid standard-CAN addressing before transmitting any frames.
   {
     FakeCan can;

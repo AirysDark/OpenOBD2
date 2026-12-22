@@ -28,8 +28,9 @@ bool IsoTpTransport::getLastResponseCanId(uint32_t& canId) const {
 }
 
 bool IsoTpTransport::validResponseId(const CanFrame& frame) const {
-  return !frame.extended && !frame.remote && frame.length == kFrameSize &&
-         frame.id >= config_.responseIdMin && frame.id <= config_.responseIdMax;
+  return isValidClassicCanFrame(frame) && !frame.extended && !frame.remote &&
+         frame.length == kFrameSize && frame.id >= config_.responseIdMin &&
+         frame.id <= config_.responseIdMax;
 }
 
 bool IsoTpTransport::waitFrame(CanFrame& frame, uint32_t started,
@@ -86,7 +87,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
   if (requestLength <= 7) {
     tx.data[0] = requestLength;
     for (uint8_t i = 0; i < requestLength; ++i) tx.data[i + 1] = request[i];
-    if (!can_.send(tx)) return false;
+    if (!isValidClassicCanFrame(tx) || !can_.send(tx)) return false;
   } else {
     tx.data[0] = static_cast<uint8_t>(0x10U | (requestLength >> 8U));
     tx.data[1] = requestLength;
@@ -120,7 +121,7 @@ bool IsoTpTransport::exchange(const uint8_t* request, uint8_t requestLength,
         ++count;
       }
       while (count < 7) cf.data[count++ + 1] = 0x00;
-      if (!can_.send(cf)) return false;
+      if (!isValidClassicCanFrame(cf) || !can_.send(cf)) return false;
       seq = static_cast<uint8_t>((seq + 1U) & 0x0FU);
       ++sentInBlock;
       if (blockSize != 0 && sentInBlock >= blockSize && offset < requestLength) {

@@ -14,7 +14,7 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 | Mode 01 PID metadata and decoders | Implemented for the listed PIDs below |
 | Supported-PID bitmap queries | Implemented |
 | ISO-TP over classic CAN, standard 11-bit IDs | Initial implementation; native-tested |
-| CAN hardware for direct-connect target | Not implemented yet; Uno R3 / standard Keyestudio MAX have no onboard CAN controller |
+| Classic CAN frame validation | Added for standard 11-bit and extended 29-bit frame bounds; native-tested |
 | ELM-style text command interpreter | Initial command subset; native-tested; explicit protocol 6 selection/reporting is supported when the transport advertises it |
 | Keyestudio MAX firmware build | Arduino AVR Uno target compiles in GitHub Actions |
 | Browser firmware flasher | Published through GitHub Pages; physical USB flashing not yet verified |
@@ -30,7 +30,7 @@ Recent CI checks:
 
 `Application -> OpenOBD2 client -> IsoTpTransport -> ICanDriver -> CAN controller/transceiver -> vehicle`
 
-The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or separate CAN-adapter module. Uno R3 and standard Uno-compatible Keyestudio MAX boards do not include a CAN controller, so the project's own hardware design must provide CAN-controller and transceiver circuitry. The current MCP2515 example is a development prototype only, not the intended final direct-connect hardware.
+The `ICanDriver` interface is the hardware boundary. The target is a direct vehicle connection without an ELM327 or a separate MCP2515 adapter module. The Uno R3's ATmega328P and a standard ATmega328P-based Keyestudio MAX do not have a built-in CAN controller. A CAN transceiver is still electrically required, and a controller must exist either as a suitable peripheral on a chosen MCU or as circuitry in the project's own design. Frame validation and ISO-TP are software layers; they do not themselves generate the precisely timed CAN electrical waveform. The current MCP2515 example remains a prototype only.
 
 ## Supported Mode 01 PIDs
 
@@ -59,7 +59,7 @@ The public API includes `readRunTimeSinceEngineStart()`, `readDistanceWithMILOn(
 
 ## ISO-TP transport
 
-The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
+The current transport supports classic CAN frames up to 8 data bytes and standard 11-bit OBD-II request/response IDs. `isValidClassicCanFrame()` checks decoded frame identifier width and data length before frames enter the ISO-TP stack; it is not a physical-layer CAN controller or bit-banging implementation. Its optional protocol capability reports protocol 6; this reports the transport's addressing/protocol mode and does not configure the physical CAN bitrate. It implements single-frame and multi-frame payload handling, flow-control exchange, bounded response reassembly, and separation-time delays including the 100–900 µs STmin range. Reserved STmin encodings are rejected.
 
 Known limitations include CAN FD, extended addressing/29-bit diagnostic IDs, complete coverage of ISO-TP flow-control edge cases, and vehicle-level validation. Do not treat the current transport as a complete implementation of every ISO 15765-2 option.
 
@@ -139,3 +139,8 @@ Remaining work includes:
 4. Implement an `ICanDriver` for the defined direct-connect circuit and remove the MCP2515 dependency from the final firmware build.
 5. Expand transport configuration to control CAN bitrate and protocol selection in the hardware driver; `ATSP6` currently validates addressing mode but does not set bitrate. Continue expanding ISO-TP and interpreter tests.
 6. Add broader diagnostic-service coverage with explicit safety review. Mode 08 can control vehicle systems and must not be exposed casually; Mode 04 can erase diagnostic information and reset readiness monitors.
+
+
+## Direct-connect CAN development note
+
+This commit adds software-side classic CAN frame bounds validation and regression tests. It is a prerequisite guard, not a claim that GPIO bit-banging or physical CAN is implemented. The direct-connect target remains Uno R3 and Keyestudio MAX only. No ELM327 or separate MCP2515 module is the end goal; the next hardware-dependent milestone is a controller/transceiver design that can be integrated into the project's own circuit and driven by a dedicated `ICanDriver`.
