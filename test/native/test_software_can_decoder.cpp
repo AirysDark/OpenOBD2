@@ -264,5 +264,18 @@ int main() {
          openobd2::SoftwareCanStreamParser::Invalid);
   assert(!badStream.active());
 
+  // Streaming parser must reject a frame when the EOF trailer is corrupt.
+  const uint16_t malformedBits = makeFrame(bits, 0x7E8, 2, payload);
+  const uint16_t malformedCount =
+      stuffAndAppendTrailer(bits, malformedBits, raw, true);
+  raw[malformedCount - 1U] = 0;
+  openobd2::SoftwareCanStreamParser malformedParser;
+  openobd2::SoftwareCanStreamParser::Result malformedResult =
+      openobd2::SoftwareCanStreamParser::Incomplete;
+  for (uint16_t i = 0; i < malformedCount; ++i)
+    malformedResult = malformedParser.pushBit(raw[i], frame);
+  assert(malformedResult == openobd2::SoftwareCanStreamParser::Invalid);
+  assert(!malformedParser.active());
+
   std::cout << "OpenOBD2 software CAN decoder tests passed\n";
 }
