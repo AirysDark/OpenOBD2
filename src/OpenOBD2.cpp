@@ -76,6 +76,10 @@ bool OpenOBD2::readThrottlePosition(float& out, uint32_t timeoutMs) { uint8_t d[
 bool OpenOBD2::readFuelTankLevel(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x2F,d,1,timeoutMs)&&Decoder::mode01FuelTankLevel(d,1,out); }
 bool OpenOBD2::readControlModuleVoltage(float& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x42,d,2,timeoutMs)&&Decoder::mode01ControlModuleVoltage(d,2,out); }
 bool OpenOBD2::readAmbientTemperature(int16_t& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x46,d,1,timeoutMs)&&Decoder::mode01AmbientTemperature(d,1,out); }
+bool OpenOBD2::readCommandedEgr(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x2C,d,1,timeoutMs)&&Decoder::mode01CommandedEgr(d,1,out); }
+bool OpenOBD2::readEgrError(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x2D,d,1,timeoutMs)&&Decoder::mode01EgrError(d,1,out); }
+bool OpenOBD2::readCommandedEvaporativePurge(float& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x2E,d,1,timeoutMs)&&Decoder::mode01CommandedEvaporativePurge(d,1,out); }
+bool OpenOBD2::readBarometricPressure(uint8_t& out, uint32_t timeoutMs) { uint8_t d[1]; return readMode01(0x33,d,1,timeoutMs)&&Decoder::mode01BarometricPressure(d,1,out); }
 bool OpenOBD2::readRunTimeSinceEngineStart(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x1F,d,2,timeoutMs)&&Decoder::mode01RunTimeSinceEngineStart(d,2,out); }
 bool OpenOBD2::readDistanceWithMILOn(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x21,d,2,timeoutMs)&&Decoder::mode01DistanceWithMILOn(d,2,out); }
 bool OpenOBD2::readDistanceSinceCodesCleared(uint16_t& out, uint32_t timeoutMs) { uint8_t d[2]; return readMode01(0x31,d,2,timeoutMs)&&Decoder::mode01DistanceSinceCodesCleared(d,2,out); }
