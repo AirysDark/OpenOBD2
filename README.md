@@ -6,11 +6,13 @@ OpenOBD2 is an original, modular Arduino OBD-II library. It does not depend on E
 
 ## Project requirement: OpenOBD2 is Arduino firmware
 
-**OpenOBD2 is firmware flashed onto the Arduino board itself.** The intended connection is for the vehicle's CAN-H and CAN-L wires to connect directly to the OpenOBD2 board—not through a separate ELM327 adapter or a plug-in MCP2515 adapter module.
+**OpenOBD2 is firmware flashed directly onto the Arduino board itself.** The intended user connection is CAN-H and CAN-L straight to the OpenOBD2 board's CAN connection. The user should not need a separate ELM327 adapter or a plug-in MCP2515 adapter module.
 
-OpenOBD2 firmware must implement the CAN-frame handling, ISO-TP, OBD-II request/response processing, and PID data translation in this project. An external adapter or external software must not perform that translation on behalf of OpenOBD2.
+**Signal translation is part of OpenOBD2 firmware.** The firmware must process the received CAN data, handle CAN frames and ISO-TP, issue OBD-II requests, validate ECU responses, and translate PID payloads into useful values. No external adapter or external software is to perform the CAN/OBD-II protocol translation on OpenOBD2's behalf.
 
-The requirement is a direct connection to the OpenOBD2 board, not a design that asks the user to attach a separate CAN adapter. The final implementation must be described and tested against this requirement; current prototype code and build tests must not be presented as proof that direct CAN-H/CAN-L electrical reception already works on a physical Arduino.
+The final product is intended to be one integrated board that accepts the vehicle CAN connection directly. Keep the physical signal-acquisition function distinct from the firmware's protocol and data translation: the board must provide a compatible way for the Arduino to receive the electrical CAN signal, while OpenOBD2 firmware performs the CAN/ISO-TP/OBD-II processing. Do not describe the intended setup as requiring the user to attach a separate adapter.
+
+This is the project requirement, not a claim that the current prototype has already been verified on physical CAN hardware. Native tests and firmware compilation validate software/build behaviour only; real electrical reception and vehicle communication remain unverified until bench-tested.
 
 ## Current project status
 
