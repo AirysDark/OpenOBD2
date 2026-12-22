@@ -196,6 +196,8 @@ The `Drivers/` folder contains the CP210x Windows driver ZIP and a PowerShell in
 
 ## Recent development log
 
+- Fixed the software CAN frame-buffer test fixture: the exhaustive DLC/identifier loop reused the raw-bit scratch array, so the later buffer test was feeding a different frame while asserting the original frame's length. The fixture now regenerates the exact OBD-response sample immediately before the buffer test. This is a test-data correction; the collector still requires an external timing/sampling layer to supply bits and identify the frame boundary.
+
 - Expanded software CAN decoder regression coverage across every classic-CAN DLC from 0 through 8, boundary standard identifiers (0x000 and 0x7FF) plus the OBD response ID 0x7E8, varied payload bytes, and both dominant/recessive ACK-slot values. These are generated-bitstream tests; they do not validate real-time GPIO sampling or electrical connection to a vehicle.
 - Added `isRegisteredPidSupported(pid, supported)` to combine local Mode 01 decoder registration with the ECU's Mode 01 support bitmap. Native fake-transport tests cover a supported registered PID, a registered-but-not-advertised PID, and an unregistered PID. This is ECU-advertisement logic tested with simulated responses, not a live-vehicle test.
 - Hardened `readSupportedPidBitmap()` so its four-byte output is cleared before validation or transport, preventing callers from accidentally using stale support bits after an invalid range or failed request. Native tests cover failed transport and invalid base-PID handling.
