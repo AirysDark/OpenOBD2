@@ -26,6 +26,7 @@ bool mode01CommandedEgr(const uint8_t*, uint8_t, float&);
 bool mode01EgrError(const uint8_t*, uint8_t, float&);
 bool mode01CommandedEvaporativePurge(const uint8_t*, uint8_t, float&);
 bool mode01BarometricPressure(const uint8_t*, uint8_t, uint8_t&);
+bool mode01EvapSystemVaporPressure(const uint8_t*, uint8_t, float& pressurePa);
 bool mode01ControlModuleVoltage(const uint8_t*, uint8_t, float&);
 bool mode01AmbientTemperature(const uint8_t*, uint8_t, int16_t&);
 bool mode01RunTimeSinceEngineStart(const uint8_t*, uint8_t, uint16_t&);
