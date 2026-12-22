@@ -18,6 +18,8 @@ public:
       case 0x2D: r[2] = 0x90; return true;
       case 0x2E: r[2] = 64; return true;
       case 0x33: r[2] = 100; return true;
+      case 0x43: if (cap < 4) return false; r[2] = 0x00; r[3] = 0xFF; len = 4; return true;
+      case 0x44: if (cap < 4) return false; r[2] = 0x80; r[3] = 0x00; len = 4; return true;
       case 0x0E: r[2] = 128; return true;
       case 0x2F: r[2] = 128; return true;
       case 0x46: r[2] = 60; return true;
@@ -61,6 +63,13 @@ int main() {
   const uint8_t a60[] = {60};
   assert(openobd2::Decoder::mode01AmbientTemperature(a60, 1, ambient));
   assert(ambient == 20);
+  assert(openobd2::findPID(1, 0x43)); assert(openobd2::findPID(1, 0x44));
+  const uint8_t load100[] = {0x00, 0xFF}; float translated = 0.0f;
+  assert(openobd2::Decoder::mode01AbsoluteLoad(load100, 2, translated) && std::fabs(translated - 100.0f) < 0.001f);
+  assert(!openobd2::Decoder::mode01AbsoluteLoad(load100, 1, translated));
+  const uint8_t ratioOne[] = {0x80, 0x00};
+  assert(openobd2::Decoder::mode01CommandedEquivalenceRatio(ratioOne, 2, translated) && std::fabs(translated - 1.0f) < 0.001f);
+  assert(!openobd2::Decoder::mode01CommandedEquivalenceRatio(ratioOne, 1, translated));
   assert(openobd2::findPID(1, 0x03)); assert(openobd2::findPID(1, 0x14)); assert(openobd2::findPID(1, 0x15)); assert(openobd2::findPID(1, 0x16)); assert(openobd2::findPID(1, 0x17)); assert(openobd2::findPID(1, 0x18)); assert(openobd2::findPID(1, 0x19)); assert(openobd2::findPID(1, 0x1A)); assert(openobd2::findPID(1, 0x1B)); assert(openobd2::findPID(1, 0x0A)); assert(openobd2::findPID(1, 0x0E));
   assert(openobd2::findPID(1, 0x2C)); assert(openobd2::findPID(1, 0x2D)); assert(openobd2::findPID(1, 0x2E)); assert(openobd2::findPID(1, 0x2F)); assert(openobd2::findPID(1, 0x33)); assert(openobd2::findPID(1, 0x46));
   PidFake fake;
@@ -123,5 +132,7 @@ int main() {
   assert(openobd2::Decoder::mode01EvapSystemVaporPressure(evapNegative, 2, evapPressure) && std::fabs(evapPressure + 0.25f) < 0.001f);
   assert(!openobd2::Decoder::mode01EvapSystemVaporPressure(evapZero, 1, evapPressure));
   assert(obd.readEvapSystemVaporPressure(evapPressure) && std::fabs(evapPressure) < 0.001f);
+  assert(obd.readAbsoluteLoad(translated) && std::fabs(translated - 100.0f) < 0.001f);
+  assert(obd.readCommandedEquivalenceRatio(translated) && std::fabs(translated - 1.0f) < 0.001f);
   return 0;
 }
