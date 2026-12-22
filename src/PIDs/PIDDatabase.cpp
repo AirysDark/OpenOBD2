@@ -38,7 +38,6 @@ const PIDDescriptor pids[] = {
   {1,0x44,2,"Commanded equivalence ratio","ratio"},
   {1,0x45,1,"Relative throttle position","%"},
   {1,0x46,1,"Ambient air temperature","degC"},
-  {1,0x4D,2,"Time run with MIL on","min"},
   {1,0x4C,1,"Commanded throttle actuator","%"},
   {1,0x4D,2,"Time run with MIL on","min"},
   {1,0x4E,2,"Time since diagnostic trouble codes cleared","min"}
