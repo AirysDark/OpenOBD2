@@ -13,6 +13,7 @@ public:
   bool flowControlRemote = false;
   bool flowControlExtended = false;
   uint8_t flowControlLength = 8;
+  bool injectMalformedResponses = false;
   uint8_t sentConsecutiveFrames = 0;
 
   bool begin() override { return true; }
@@ -35,6 +36,13 @@ public:
       assert(frame.data[1] == 1);
       assert(frame.data[2] == 0x0C);
       const uint8_t response[] = {4, 0x41, 0x0C, 0x1A, 0xF8};
+      if (injectMalformedResponses) {
+        enqueue(0x7E8, response, sizeof(response));
+        queue[queued - 1].remote = true;
+        enqueue(0x7E8, response, sizeof(response));
+        queue[queued - 1].extended = true;
+        enqueue(0x800, response, sizeof(response));
+      }
       enqueue(0x7E8, response, sizeof(response));
     } else if (pciType == 1) {
       const uint8_t unrelatedFc[] = {0x30, 0, 0};
@@ -123,6 +131,21 @@ int main() {
     assert(responseLength == 4);
     assert(response[0] == 0x41 && response[1] == 0x0C);
     assert(response[2] == 0x1A && response[3] == 0xF8);
+  }
+
+  {
+    FakeCan can;
+    can.injectMalformedResponses = true;
+    openobd2::IsoTpTransport transport(can);
+    const uint8_t request[] = {0x01, 0x0C};
+    uint8_t response[8] = {};
+    uint8_t responseLength = 0;
+    // Ignore remote, extended-ID and out-of-range response frames; accept the
+    // following valid standard-ID response instead.
+    assert(transport.exchange(request, sizeof(request), response,
+                              sizeof(response), responseLength, 100));
+    assert(responseLength == 4);
+    assert(response[0] == 0x41 && response[1] == 0x0C);
   }
 
   {
