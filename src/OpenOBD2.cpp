@@ -40,6 +40,11 @@ bool OpenOBD2::isPidSupported(uint8_t pid, bool& supported, uint32_t timeoutMs) 
   supported = (bitmap[offset / 8U] & static_cast<uint8_t>(0x80U >> (offset % 8U))) != 0;
   return true;
 }
+bool OpenOBD2::isRegisteredPidSupported(uint8_t pid, bool& supported, uint32_t timeoutMs) {
+  supported = false;
+  if (!findPID(1, pid)) return false;
+  return isPidSupported(pid, supported, timeoutMs);
+}
 bool OpenOBD2::readMode01Raw(uint8_t pid, uint8_t* data, uint8_t capacity, uint8_t& dataLength, uint32_t timeoutMs) {
   dataLength = 0;
   if (!data || capacity == 0) return false;
